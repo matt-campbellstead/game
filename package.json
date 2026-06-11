@@ -1,0 +1,18 @@
+{
+  "name": "exploding-kittens-imitation",
+  "version": "0.1.0",
+  "description": "A card game for 2-5 players made for online play using Javascript and  websockets",
+  "license": "ISC",
+  "author": "Matt Campbell-Stead",
+  "type": "commonjs",
+  "main": "app.js",
+  "scripts": {
+    "start": "node --watch app.js",
+    "test:bombs": "NOPE=0 ATTACK=0 SKIP=0 SHUFFLE=0 FUTURE=0 FAVOUR=0 BOMB=4 DEFUSE=6 CAT_CARD=1 BOMB_POSITION=6 DEFUSE_POSITION=10 PLAYERS=2 node app.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "helmet": "^8.1.0",
+    "ws": "^8.20.0"
+  }
+}

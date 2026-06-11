@@ -1,0 +1,473 @@
+class Card {
+  static count = 0;
+  constructor(name) {
+    this.cardId = ++Card.count;
+    this.name = name;
+  }
+
+  set setStatus(val) {
+    this.inactive = val;
+  }
+
+  get setStatus() {
+    return this.inactive;
+  }
+
+  set discard(val) {
+    this.discarded = val;
+  }
+
+  get discard() {
+    return this.discarded;
+  }
+}
+
+class Player {
+  static count = 0;
+  constructor(name) {
+    this.playerId = ++Player.count;
+    this.name = name;
+    this.hand = [];
+    this.extraTurns = 0;
+    this.alive = true;
+  }
+  set latestCard(card) {
+    this.hand.push(card);
+  }
+}
+
+class GamePlay {
+  constructor() {
+    this.stack = [];
+    this.cards = {};
+    this.players = {};
+    this.x = 0;
+    this.y = 0;
+    this.state = 0;
+  }
+
+  registerCard(className, cardName, quantity) {
+    for (let i = 1; i <= quantity; i++) {
+      this.x++;
+      const dynamicKey = `card${this.x}`;
+      this.cards[dynamicKey] = new className(cardName);
+    }
+  }
+
+  registerPlayer(name) {
+    this.y++;
+    const dynamicKey = `player${this.y}`;
+    this.players[dynamicKey] = new Player(name);
+  }
+
+  initDefuse(cardIndex) {
+    let cardCount = cardIndex;
+    Object.keys(this.players).forEach((obj) => {
+      const dynamicKey = `card${cardCount}`;
+      this.players[obj].latestCard = this.cards[dynamicKey];
+      this.cards[dynamicKey].setStatus = true;
+      cardCount++;
+    });
+  }
+
+  shuffle(array) {
+    let currentIndex = array.length;
+
+    while (currentIndex != 0) {
+      let randomIndex = Math.floor(Math.random() * currentIndex);
+      currentIndex--;
+
+      [array[currentIndex], array[randomIndex]] = [
+        array[randomIndex],
+        array[currentIndex],
+      ];
+    }
+  }
+
+  initBombs(cardIndex) {
+    let z = cardIndex;
+
+    if (Player.count === 4) cards.card21.setStatus = true;
+    else if (Player.count === 3) {
+      for (let i = 1; i <= Player.count - 1; i++) {
+        const dynamicKey = `card${z}`;
+        this.cards[dynamicKey].setStatus = true;
+        z++;
+      }
+    } else if (Player.count === 2) {
+      for (let i = 1; i <= Player.count + 1; i++) {
+        const dynamicKey = `card${z}`;
+        this.cards[dynamicKey].setStatus = true;
+        z++;
+      }
+    }
+  }
+
+  generateStack() {
+    Object.values(this.cards).forEach((el) => {
+      if (!el.inactive) this.stack.push(el);
+    });
+
+    this.shuffle(this.stack);
+  }
+
+  dealCards() {
+    const players = Object.keys(this.players);
+    let cardCounter = 1;
+
+    players.forEach((obj) => {
+      let currentCard;
+
+      for (let i = 1; i <= 7; i++) {
+        currentCard = this.stack.at(this.stack.length - cardCounter);
+
+        while (currentCard.name === 'Exploding Kitten') {
+          cardCounter++;
+          currentCard = this.stack.at(this.stack.length - cardCounter);
+        }
+        this.players[obj].latestCard = currentCard;
+        currentCard.setStatus = true;
+        cardCounter++;
+      }
+      return;
+    });
+  }
+
+  turnPass() {
+    if (this.state < Player.count) {
+      this.state++;
+    } else if (this.state >= Player.count) {
+      this.state = 1;
+    }
+
+    let dynamicKey = `player${this.state}`;
+    let currentPlayer = this.players[dynamicKey];
+
+    while (!currentPlayer.alive) {
+      if (this.state < Player.count) {
+        this.state++;
+      } else if (this.state >= Player.count) {
+        this.state = 1;
+      }
+      dynamicKey = `player${this.state}`;
+      currentPlayer = this.players[dynamicKey];
+    }
+
+    let playersAlive = Object.keys(this.players).filter(
+      (key) => this.players[key].alive === true,
+    );
+
+    if (playersAlive.length === 1) {
+      const winnerKey = playersAlive[0];
+      return {
+        type: 'winner',
+        msg: `Player ${this.players[winnerKey].name} is the winner!!`,
+        data: playersAlive,
+      };
+    } else {
+      return `It is now ${currentPlayer?.name}'s turn!`;
+    }
+  }
+
+  turnPlay(cardName) {
+    const dynamicKey = `player${this.state}`;
+    const currentPlayer = this.players[dynamicKey];
+
+    // Play
+    return this.playCard(currentPlayer, cardName);
+  }
+
+  playTwoCards(currentPlayer, cardName) {
+    if (
+      cardName === 'Beard Cat' ||
+      cardName === 'Cattermelon' ||
+      cardName === 'Taco Cat' ||
+      cardName === 'Hairy Potato Cat' ||
+      cardName === 'Rainbow Ralphing Cat'
+    ) {
+      const array = currentPlayer.hand.filter((el) => el.name === cardName);
+      const [a, b] = array;
+
+      return {
+        type: 'twoCards',
+        data: [a, b],
+      };
+    } else
+      return {
+        type: 'error',
+        msg: `Naughty ${currentPlayer.name} does not actually have those two Cat Cards!`,
+      };
+  }
+  playCard(currentPlayer, cardName) {
+    // Locate the index of the card in the player's 'hand' array
+    const cardIndex = currentPlayer?.hand?.findIndex(
+      (el) => el.name === cardName,
+    );
+    // Set current card as equal to the element at that index in the array
+    const currentCard = currentPlayer.hand[cardIndex];
+
+    if (currentPlayer.twoCards === true) {
+      const twoCardsData = this.playTwoCards(currentPlayer, cardName);
+
+      if (twoCardsData.type === 'error')
+        return {
+          type: 'error',
+          msg: twoCardsData.msg,
+        };
+
+      const [cardA, cardB] = twoCardsData.data;
+
+      cardA.discard = true;
+      cardB.discard = true;
+
+      // fix this splicing function
+      for (let i = 1; i <= 2; i++) {
+        let cardIndex = currentPlayer.hand.findIndex(
+          (el) => el.name === cardName,
+        );
+        currentPlayer.hand.splice(cardIndex, 1);
+      }
+
+      return {
+        type: 'twoCards',
+        msg: `${currentPlayer.name} plays a pair of ${cardName}s! Whose card is about to be stolen? 👀`,
+      };
+    } else {
+      // Discard the card (in discard pile) and print to the console
+      currentPlayer.hand[cardIndex].discard = true;
+      const catCardMsg = `${currentPlayer.name} plays ${cardName}! (Which does absolutely nothing😹)`;
+
+      // Remove card from the player's 'hand' array
+      currentPlayer?.hand.splice(cardIndex, 1);
+
+      // Play options depending on the card
+      if (
+        cardName === 'Beard Cat' ||
+        cardName === 'Cattermelon' ||
+        cardName === 'Taco Cat' ||
+        cardName === 'Hairy Potato Cat' ||
+        cardName === 'Rainbow Ralphing Cat'
+      ) {
+        return {
+          type: 'catCard',
+          msg: `${currentPlayer.name} plays ${cardName}!`,
+        };
+      }
+
+      if (cardName === 'Skip') {
+        if (currentPlayer.extraTurns === 1) {
+          currentPlayer.extraTurns++;
+          return {
+            type: 'skip',
+            mode: 'defense',
+            msg: `${currentPlayer.name} used Skip as a defense against the attack!`,
+          };
+        } else {
+          return {
+            type: 'skip',
+            mode: 'normal',
+            msg: `${currentPlayer.name} used Skip, so they do not have to pick up a card.`,
+          };
+        }
+      }
+    }
+
+    if (cardName === 'See The Future') {
+      const data = currentCard.previewThreeCards(this.stack);
+
+      return {
+        type: 'future',
+        msg: `${currentPlayer.name} has asked the all-seeing goat wizard to see the future!🪄🐐`,
+        data,
+      };
+    }
+
+    if (cardName === 'Attack') {
+      const numberOfPlayers = Object.keys(this.players).length;
+
+      let dynamicKey = `player${
+        this.state === numberOfPlayers ? 1 : this.state + 1
+      }`;
+
+      let nextPlayer = this.players[dynamicKey];
+
+      // But, the next player could have the 'alive' property set to FALSE (they are dead);
+      // then the number must move on until it corresponds with a player with 'alive' property set to TRUE
+
+      let counter = 1; // state = 4; counter = 1; nextPlayer = player5
+      while (!nextPlayer.alive) {
+        // player5.alive = false
+        if (counter >= numberOfPlayers) {
+          // numberOfPlayers = 5
+          dynamicKey = 'player1';
+        } else {
+          counter++; // counter = 2
+          dynamicKey = `player${this.state + counter}`; // 1 + 2 = 3; player3
+        }
+        nextPlayer = this.players[dynamicKey]; // nextPlayer = player1
+      }
+
+      // Finally, the nextPlayer has been selected and is given an extra turn
+      nextPlayer.extraTurns = 1;
+
+      this.turnPass();
+
+      return {
+        type: 'attack',
+        msg: `${currentPlayer.name} has awakened the bear-o-dactyl, forcing ${nextPlayer.name} to take two turns!😱`,
+      };
+    }
+
+    if (cardName === 'Shuffle') {
+      this.shuffle(this.stack);
+
+      return {
+        type: 'shuffle',
+        msg: 'A transdimensional litter box materializes. 💩 (The draw pile is shuffled)',
+      };
+    }
+
+    if (cardName === 'Favour') {
+      return {
+        type: 'favour',
+        msg: `${currentPlayer.name} is looking for a favour...`,
+      };
+    }
+  }
+
+  reInsertBomb(card, index) {
+    // USE Array.prototype.concat()
+    // Split the array at the position of 'index' into two new arrays
+    const newArr1 = this.stack.slice(index);
+    const newArr2 = this.stack.slice(0, index);
+    // Insert new item at the end of the array containing the first half of the original array
+    newArr2.push(card);
+    // Join the two arrays together
+    const newArr3 = newArr2.concat(newArr1);
+    this.stack = newArr3;
+
+    return;
+  }
+
+  async pickUp() {
+    const dynamicKey = `player${this.state}`;
+    const currentPlayer = this.players[dynamicKey];
+
+    // End your turn by drawing a card from the top of the Draw Pile
+    const pickupCard = this.stack.findLast(
+      (el) => !(el.setStatus === true) && !(el.discard === true),
+    );
+    if (!pickupCard)
+      return { type: 'error', msg: 'Error: no card was picked up!' };
+
+    // If the drawn card is an Exploding kitten, there are two scenarios: with or without a Defuse card
+    // 1) Game over for current player
+    if (
+      pickupCard.name === 'Exploding Kitten' &&
+      !currentPlayer.hand.some((el) => el.name === 'Defuse')
+    ) {
+      pickupCard.setStatus = true;
+      pickupCard.discard = true;
+
+      return pickupCard.gameEnd(currentPlayer);
+
+      // 2) Player uses Defuse - player still in the game
+    } else if (
+      pickupCard.name === 'Exploding Kitten' &&
+      currentPlayer.hand.some((el) => el.name === 'Defuse')
+    ) {
+      // Remove exploding kitten from the stack (added back in shortly after this)
+      const bombIndex = this.stack.indexOf(pickupCard);
+      this.stack.splice(bombIndex, 1);
+
+      // Identify and remove Defuse card from player's hand
+      const currentIndex = currentPlayer.hand.findIndex(
+        (el) => el.name === 'Defuse',
+      );
+      currentPlayer.hand[currentIndex].discard = true;
+      currentPlayer.hand.splice(currentIndex, 1);
+
+      return {
+        type: 'defuseBomb',
+        card: pickupCard,
+        msg: `${currentPlayer.name} picked up an Exploding Kitten 🙀 but avoided death by playing a Defuse card!`,
+      };
+    } else {
+      currentPlayer.latestCard = pickupCard;
+      pickupCard.setStatus = true;
+
+      return {
+        type: 'safeCard',
+        msg: `Player ${currentPlayer.name}, you have picked up card: ${pickupCard.name}`,
+      };
+    }
+  }
+  endTurn(currentPlayer) {
+    // If the twoCards propery is accidentally on
+    if (currentPlayer.twoCards) currentPlayer.twoCards = false;
+    // Next player
+    if (currentPlayer.extraTurns === 0 || currentPlayer.extraTurns === 2) {
+      currentPlayer.extraTurns = currentPlayer.extraTurns === 2 ? 0 : 0;
+      return this.turnPass();
+      //return pickupMsg;
+    } else if (currentPlayer.extraTurns === 1) {
+      currentPlayer.extraTurns++;
+      return `${currentPlayer.name} must still pick up another card to end their turn! 💩`;
+    }
+  }
+}
+
+class CatCard extends Card {}
+class RainbowRalphing extends CatCard {}
+class BeardCat extends CatCard {}
+class CatterMelon extends CatCard {}
+class TacoCat extends CatCard {}
+class HairyPotato extends CatCard {}
+
+class Defuse extends Card {}
+class Attack extends Card {}
+class Favour extends Card {}
+class Nope extends Card {}
+class Shuffle extends Card {}
+class Skip extends Card {}
+
+class Future extends Card {
+  previewThreeCards(array) {
+    const stackCards = array.filter((el) => !el.setStatus);
+    const threeCards = [];
+    for (let i = 1; i <= 3; i++)
+      threeCards.push(stackCards[stackCards.length - i]);
+    return threeCards;
+  }
+}
+
+class ExplodingKitten extends Card {
+  gameEnd(player) {
+    //player.hand.forEach((el) => (el = ''));
+    player.alive = false;
+    // Delete player from players object(?) and remove player from turn rotation
+    return {
+      type: 'playerOut',
+      msg: `${player.name} has died. RIP!`,
+    };
+  }
+}
+
+module.exports = {
+  Card,
+  Player,
+  GamePlay,
+  RainbowRalphing,
+  BeardCat,
+  CatterMelon,
+  TacoCat,
+  HairyPotato,
+  Defuse,
+  Attack,
+  Favour,
+  Nope,
+  Shuffle,
+  Skip,
+  Future,
+  ExplodingKitten,
+};

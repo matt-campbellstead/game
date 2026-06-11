@@ -1,0 +1,270 @@
+body {
+  background-color: black;
+  color: rgb(255, 246, 210);
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    'Open Sans',
+    'Helvetica Neue',
+    sans-serif;
+  padding: 2rem;
+}
+
+.hidden {
+  display: none;
+}
+
+.title-box {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 25px;
+}
+
+.title {
+  color: rgb(255, 74, 14);
+}
+
+/* .lobby-box {
+  display: flex;
+  justify-content: center;
+} */
+
+.lobby-title {
+  display: flex;
+  justify-content: center;
+}
+
+.lobby-heading {
+  display: flex;
+  justify-content: center;
+}
+
+.lobby2-title {
+  display: flex;
+  justify-content: center;
+}
+
+.lobby2-ready-title {
+  display: flex;
+  justify-content: center;
+}
+
+.lobby2-game-full {
+  display: flex;
+  justify-content: center;
+}
+
+.loading-title {
+  opacity: 0;
+  transition: opacity 1s;
+  font-style: italic;
+  animation: pulse 5s forwards;
+}
+
+.ready-title {
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+.game-full {
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+.eventsview {
+  display: flex;
+  justify-content: center;
+}
+
+.btn {
+  margin: 10px;
+  padding: 10px;
+  background-color: rgb(255, 246, 210);
+  border-radius: 0.7rem;
+  cursor: pointer;
+}
+
+.input {
+  margin: 10px;
+  padding: 10px;
+  border-radius: 0.7rem;
+}
+
+.formBox {
+  margin: 5rem auto;
+  width: max-content;
+  border-radius: 0.7rem;
+  background-color: rgb(100, 99, 99);
+  display: flex;
+  justify-content: center;
+}
+
+#gameview {
+  margin-bottom: 25px;
+  margin-left: 85px;
+  margin-right: 85px;
+}
+
+.gameview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 220px;
+  overflow: auto;
+}
+
+.cardstack {
+  opacity: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.players-list {
+  list-style: none;
+}
+
+.movestracker {
+  height: 80px;
+  overflow-y: scroll;
+  opacity: 0;
+  justify-content: center;
+  list-style: none;
+}
+
+.button-box {
+  opacity: 0;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 25px;
+}
+
+.cards-container {
+  opacity: 0;
+  display: flex;
+  justify-content: center;
+  margin-left: 25px;
+  margin-right: 25px;
+}
+
+.cardsBox {
+  display: grid;
+  /* grid-template-columns: repeat(autofit, minmax(4rem, 1fr)); */
+  /*grid-template-columns: 170px 170px;*/
+  grid: repeat(2, 225px) / auto-flow 225px;
+  /*gap: 0.8rem;
+  align-items: start;*/
+  font-size: 1rem;
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+#game-end-box {
+  display: flex;
+  align-items: center;
+}
+
+#game-end-title {
+  color: rgb(255, 74, 14);
+}
+
+.handClass,
+.handClass:visited {
+  position: relative;
+  box-shadow: 0 2rem 5rem 1rem rgba(0, 0, 0, 0.1);
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+  width: 10rem;
+  height: 14rem;
+  border-radius: 0.7rem;
+  margin: 0 2rem;
+  padding: 0.5rem;
+  background-color: rgb(100, 99, 99);
+
+  /* box-sizing: border-box;*/
+  -webkit-transition: all 0.4s;
+  transition: all 0.4s;
+  font-weight: 400;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  /*Add later when we use this for the button in form*/
+  border: none;
+  cursor: pointer;
+}
+
+.handClass:active {
+  -webkit-transform: translateY(-1px);
+  transform: translateY(-1px);
+}
+
+.handClass:hover {
+  -webkit-transform: translateY(-3px);
+  transform: translateY(-3px);
+  background-color: rgb(255, 74, 14);
+}
+
+.handClass:focus {
+  outline: none;
+  border-style: double;
+  border-color: #00c46a;
+  -webkit-transform: translateY(-3px);
+  transform: translateY(-3px);
+}
+
+.alert {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  z-index: 9999;
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 400;
+  text-align: center;
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+  padding: 1.6rem 15rem;
+  -webkit-box-shadow: 0 2rem 4rem rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2rem 4rem rgba(0, 0, 0, 0.25);
+}
+
+.alert--success {
+  background-color: rgb(1, 207, 1);
+}
+
+.alert--error {
+  background-color: red;
+}
+
+.selected {
+  color: rgb(255, 246, 210);
+  background-color: rgb(38, 38, 38);
+  transform: translateY(-10%);
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 1;
+  }
+
+  25% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 0.1;
+  }
+
+  75% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}

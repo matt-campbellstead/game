@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="./styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>//Exploding Kittens!//</title>
+  </head>
+  <body>
+    <div class="title-box">
+      <h1 class="title">🙀🙀🙀Exploding Kittens!💣💥💥</h1>
+    </div>
+    
+    <div class="lobby-box">
+      <div class="lobby-title">
+        <h1>Lobby</h1>
+      </div>
+
+      <div class="lobby-heading">
+        <h2>Please submit your player name to join the game!</h2>
+      </div>
+
+      <div class="formBox">
+        <form id="lobby-form">
+          <input class="input" id="player-name-input" />
+          <button class="btn" type="submit">Submit</button>
+        </form>
+      </div>
+
+      <div class="lobby2">
+
+        <div class="lobby2-title"><h2 class="loading-title">Waiting for other players...</h2></div>
+
+        <div class="lobby2-ready-title">
+          <p class="ready-title">
+          All players are in! The game will begin in 5 seconds...
+          </p></div>
+
+        <div class="lobby2-game-full">
+          <h2 class="game-full">
+          Sorry, this game is full. Please try again later!
+          </h2>
+        </div>
+
+      </div>
+
+    </div>
+    </div>
+
+  
+      <section class="eventsview">
+        <div id="bombBox" class="hidden">
+          <h2>
+          You found an exploding kitten, but your Defuse card has saved you!
+          </h2>
+       
+
+          <div class="formBox">
+            <form id="bomb-form">
+              <input class="input" id="bomb-input" />
+              <label for="bomb-input"
+              >Now choose a position in the draw pile to hide this exploding
+            kitten... 🤭</label
+              >
+              <button class="btn" type="submit">Submit</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="favourBox" class="hidden">
+          <h2>You have played the Favour card.</h2>
+          <h3>
+            Now choose which player must give you a card... 😈 (choose their
+            player number)
+          </h3>
+          <input class="input" id="favour-input" type="number" />
+          <button class="btn" id="favour-btn">Choose player</button>
+        </div>
+
+        <div id="favourBox2" class="hidden">
+          <h2>
+            You have been chosen to give the current player a card of your
+            choice 😩
+          </h2>
+          <h3>Which card do you choose? (choose the card number)</h3>
+          <input class="input" id="favour-input2" type="number" />
+          <button class="btn" id="favour-btn2">Choose card</button>
+        </div>
+
+        <div id="nopeBox" class="hidden">
+          <h2>Do you choose to 🚫Nope🚫 this player's action?</h2>
+          <button class="btn" id="nope-btn1">
+            Yes, nope the heck out of it
+          </button>
+          <button class="btn" id="nope-btn2">No, they may proceed</button>
+          <button class="btn" id="nope-submit">Submit</button>
+        </div>
+
+        <div id="stealBox1" class="hidden">
+          <h2>You have played a pair of Cat Cards.</h2>
+          <h3>
+            Now choose which player must give you a card... 😈 (choose their
+            player number)
+          </h3>
+          <input class="input" id="steal-input1" type="number" />
+          <button class="btn" id="steal-btn1">Choose player</button>
+        </div>
+
+        <div id="stealBox2" class="hidden">
+          <h2>Now choose which card to take. (Choose a card number)</h2>
+          <h3>Which card do you choose? (choose the card number)</h3>
+          <input class="input" id="steal-input2" type="number" />
+          <button class="btn" id="steal-btn2">Choose card</button>
+        </div>
+
+        <div id="game-end-box" class="hidden">
+          <h1 id="game-end-title"></h1>
+        </div>
+
+      </section>
+  
+    <div class="hidden" id="gameview">
+      <div class="gameview-grid">
+        <div class="cardstack">
+          <h2 class="cardstack-title">Drawpile:</h2>
+          <h3 class="cardstack-count"></h3>
+        </div>
+        <div class="players-panel">
+          <ul class="players-list"></ul>
+          <div class="movestracker">
+            <ul class="movestracker-list"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hidden" id="gameplay">
+      <div class="button-box">
+        <h3 class="player-name-display"></h3>
+
+        <button class="btn gameplay" id="btn1" disabled>Play Card</button>
+        <button class="btn gameplay" id="btn2" disabled>End Turn</button>
+        <button class="btn gameplay" id="btn3" disabled>
+          Play 2 Cat Cards
+        </button>
+        <button class="btn gameplay" id="btn4" disabled>
+          Dev
+        </button>
+      </div>
+
+      <div class="cards-container">
+        <div class="cardsBox"></div>
+      </div>
+    </div>
+
+    <script src="game.js" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,459 @@
+import * as Store from './store.js';
+
+let inputString = null;
+
+const attachCardListeners = () => {
+  document.querySelectorAll('.handClass').forEach((el) => {
+    el.addEventListener('click', function () {
+      inputString = inputString === null ? this.children[0].textContent : null;
+      console.log(
+        'this is the value of inputString in the event listener:',
+        inputString,
+      );
+    });
+  });
+};
+
+let nope = false;
+
+const nopeInputGetter = () => {
+  return new Promise((res) => {
+    setTimeout(() => {
+      res(nope);
+      //nope ? res : rej;
+    }, 6000);
+  });
+};
+
+const ws = new WebSocket('ws://localhost:3000');
+
+ws.onopen = () => {
+  console.log('Connected');
+  ws.send(JSON.stringify({ type: 'hello' }));
+};
+
+ws.onerror = (err) => console.error('Websocket error:', err);
+
+ws.onclose = () => console.log('Websocket disconnected.');
+
+ws.onmessage = (event) => {
+  if (event.data instanceof Blob) {
+    console.log('Message from server:', event.data);
+    return;
+  }
+
+  const message = JSON.parse(event.data);
+  const cardsMarkup =
+    "<div class='handClass' tabindex='0'><h2>%%TITLE%%</h2></div>";
+
+  const receiveMsg = (msgType) => {
+    if (message.type === msgType) {
+      console.log(message.msg);
+      Store.showAlert('success', message.msg);
+    }
+  };
+
+  const displayUi = (msgType, el, type) => {
+    if (message.type === msgType) {
+      type === 'show'
+        ? document.getElementById(el).classList.remove('hidden')
+        : document.getElementById(el).classList.add('hidden');
+    }
+    if (message.msg) Store.showAlert('success', message.msg);
+  };
+
+  const displayEndUi = (msgType, alertType, text) => {
+    if (message.type === msgType) {
+      Store.showAlert(alertType, message.msg);
+      // hide gameplay UI
+      Store.gameplay.gameplayBox.classList.add('hidden');
+      // show game over UI
+      Store.gameEndContainer.classList.remove('hidden');
+      Store.gameEndTitle.textContent = text;
+      //Store.title.insertAdjacentText('beforeend', text);
+    }
+  };
+
+  const applyColourStyle = () => {
+    for (let i = 1; i <= 5; i++) {
+      if (message.player.playerId === i)
+        Store.gameplay.playerName.style.color = Store.colourArr[i - 1];
+    }
+  };
+
+  if (message.type === 'gameFull') {
+    Store.lobby.lobby2.style.opacity = 1;
+    Store.lobby.lobbyTitle.classList.add('hidden');
+    Store.lobby.lobbyForm.classList.add('hidden');
+    Store.lobby.loadingTextReady.style.opacity = 0;
+    Store.lobby.loadingTextFull.style.opacity = 1;
+  }
+
+  if (message.type === 'init') {
+    console.log(message);
+    Store.lobby.lobbyTitle.classList.add('hidden');
+    Store.lobby.loadingText.classList.add('hidden');
+    Store.lobby.loadingTextReady.style.opacity = 1;
+    applyColourStyle();
+
+    setTimeout(() => {
+      // hide
+      Store.lobby.lobbyBox.classList.add('hidden');
+      Store.lobby.lobbyBox.style.height = '0px';
+      Store.lobby.loadingTextReady.style.opacity = 0;
+      // show
+      Store.gameplay.gameplayBox.classList.remove('hidden');
+      Store.gameplay.gameviewBox.classList.remove('hidden');
+      Store.gameplay.cardStack.style.opacity = 1;
+      Store.gameplay.movesTracker.style.opacity = 1;
+      Store.gameplay.mainButtons.style.opacity = 1;
+      Store.gameplay.cardsContainer.style.opacity = 1;
+      Store.gameplay.playerName.textContent = message.player.name;
+
+      // If there is a hand displayed, clear it
+      if (Store.gameplay.cardsBox) Store.gameplay.cardsBox.textContent = '';
+
+      // Display the new hand
+      message.player.hand.forEach((el) => {
+        Store.gameplay.cardsBox.insertAdjacentHTML(
+          'afterbegin',
+          cardsMarkup.replace('%%TITLE%%', el.name),
+        );
+      });
+
+      attachCardListeners();
+    }, 5000);
+  }
+
+  if (message.type === 'playersList') {
+    Object.values(message.data).forEach((player) => {
+      Store.gameplay.playerList.insertAdjacentHTML(
+        'afterbegin',
+        `<li class="player-list-name">player${player.playerId}: ${player.name}</li>`,
+      );
+      document.querySelector('.player-list-name').style.color =
+        Store.colourArr[player.playerId - 1];
+    });
+  }
+
+  if (message.type === 'startTurn') {
+    console.log('✅ start turn message from server');
+    Store.toggleButtons(false);
+  }
+
+  if (message.type === 'updateHand') {
+    console.log(message.msg);
+    Store.showAlert('success', message.msg);
+    // If there is a hand displayed, clear it
+    if (Store.gameplay.cardsBox) Store.gameplay.cardsBox.textContent = '';
+
+    message.player.hand.forEach((el) => {
+      Store.gameplay.cardsBox.insertAdjacentHTML(
+        'afterbegin',
+        cardsMarkup.replace('%%TITLE%%', el.name),
+      );
+    });
+    attachCardListeners();
+  }
+
+  if (message.type === 'defuseBomb') {
+    console.log(message.msg);
+    Store.showAlert('success', message.msg);
+
+    //Display UI to reinsert the exploding kitten into the draw pile
+    document.getElementById('bombBox').classList.remove('hidden');
+  }
+
+  if (message.type === 'future') {
+    Store.wait(5)
+      .then(() => {
+        Store.showAlert('success', `last card: ${message.data[0].name}`);
+        return Store.wait(4.6);
+      })
+      .then(() => {
+        Store.showAlert('success', `2nd last card: ${message.data[1].name}`);
+        return Store.wait(4.6);
+      })
+      .then(() => {
+        Store.showAlert('success', `3rd last card: ${message.data[2].name}`);
+      });
+  }
+
+  if (message.type === 'endTurn' && message.mode === 'attack/skip')
+    Store.toggleButtons();
+
+  //let colourCount = 0;
+
+  if (message.type === 'announcement' || message.type === 'playCard') {
+    const date = new Date().toLocaleString('en-ZA');
+    Store.showAlert('success', message.msg);
+
+    Store.gameplay.movesTracker.insertAdjacentHTML(
+      'afterbegin',
+      `<li class="moves-message">${date.split(', ')[1]} // ${message.msg} //</li>`,
+    );
+    // document.querySelector('.moves-message').style.color =
+    //   Store.colourArr[colourCount];
+    // colourCount =
+    //   colourCount === Store.colourArr.length - 1 ? 0 : colourCount++;
+    // console.log(colourCount);
+  }
+
+  if (message.type === 'gameviewUpdate') {
+    document.querySelector('.cardstack-count').textContent =
+      `${message.data.length} remaining`;
+  }
+
+  if (message.type === 'nope') {
+    document.getElementById('nopeBox').classList.remove('hidden');
+    Store.showAlert('success', message.msg);
+
+    nopeInputGetter()
+      .then((data) => {
+        console.log(data);
+        // ws.send(
+        //   JSON.stringify({
+        //     type: 'nopeInput',
+        //     data: true,
+        //   }),
+        // );
+        // ws.send(
+        //   JSON.stringify({
+        //     type: 'nopeTrueSource',
+        //   }),
+        // );
+      })
+      .catch((err) => {
+        console.log('Nope function error:', err);
+        // ws.send(
+        //   JSON.stringify({
+        //     type: 'nopeInput',
+        //     data: false,
+        //   }),
+        // );
+      });
+
+    document.getElementById('nopeBox').classList.add('hidden');
+    document.getElementById('nope-btn1').classList.remove('selected');
+    document.getElementById('nope-btn2').classList.remove('selected');
+
+    nope = null;
+  }
+
+  receiveMsg('endTurn');
+
+  receiveMsg('turnPass');
+
+  receiveMsg('playCard');
+
+  receiveMsg('nopePlayer');
+
+  displayUi('twoCards', 'stealBox1', 'show');
+
+  displayUi('twoCards', 'stealBox2', 'show');
+
+  displayUi('favour', 'favourBox', 'show');
+
+  displayUi('favourVictim', 'favourBox2', 'show');
+
+  displayUi('nope', 'nopeBox', 'show');
+
+  displayUi('nopeClear', 'nopeBox', 'hide');
+
+  displayEndUi(
+    'playerOut',
+    'error',
+    'Game Over: you are full of incendiary loser sadsauce',
+  );
+
+  displayEndUi(
+    'winner',
+    'success',
+    'You WIN! You are full of greatness. Good job, buddy!',
+  );
+
+  if (message.type === 'devData') console.log(message);
+};
+
+Store.gameplay.cardsBox.style.opacity = 1;
+
+Store.lobby.lobbyForm.addEventListener('submit', function (e) {
+  e.preventDefault();
+  const name = document.getElementById('player-name-input').value;
+  if (name === '') {
+    Store.showAlert('error', 'Your name cannot be empty');
+    return;
+  }
+  if (name.length < 3 || name.length > 15) {
+    Store.showAlert(
+      'error',
+      'Your name must be between 3 and 15 characters in length',
+    );
+    return;
+  }
+
+  ws.send(
+    JSON.stringify({
+      type: 'name',
+      playerName: name,
+    }),
+  );
+
+  Store.lobby.lobbyTitle.style.opacity = 0;
+  Store.lobby.lobbyFormContainer.style.opacity = 0;
+  Store.lobby.lobbyForm.style.opacity = 0;
+  Store.lobby.lobbyHeading.style.opacity = 0;
+  Store.lobby.lobby2.style.opacity = 1;
+  Store.lobby.loadingTextReady.opacity = 1;
+});
+
+document.getElementById('btn1').addEventListener('click', () => {
+  if (inputString === null) {
+    Store.showAlert('error', 'You have not selected a card! Please try again.');
+    return;
+  }
+
+  if (inputString === 'Nope' || inputString === 'Defuse') {
+    Store.showAlert(
+      'error',
+      'You cannot play that card right now. Please try again.',
+    );
+    return;
+  }
+
+  ws.send(
+    JSON.stringify({
+      type: 'playCard',
+      msg: inputString,
+    }),
+  );
+  inputString = null;
+  //game.turnPlay.call(game, playerInput);
+});
+
+document.getElementById('btn2').addEventListener('click', () => {
+  ws.send(
+    JSON.stringify({
+      type: 'pickUp',
+    }),
+  );
+  Store.toggleButtons();
+});
+
+document.getElementById('btn3').addEventListener('click', () => {
+  // const dynamicKey = `player${game.state}`;
+  // game.players[dynamicKey].twoCards = true;
+  document.getElementById('btn3').classList.add('selected');
+  Store.showAlert(
+    'success',
+    'TIP: Choose one of the cards of which you have two, then both cards will be played.',
+  );
+  ws.send(JSON.stringify({ type: 'playTwoCardsIsOn' }));
+});
+
+document.getElementById('btn4').addEventListener('click', () => {
+  ws.send(JSON.stringify({ type: 'displayData' }));
+});
+
+document.getElementById('bomb-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  let bombPositionInput = document.getElementById('bomb-input').value;
+  ws.send(
+    JSON.stringify({
+      type: 'bombInput',
+      data: bombPositionInput,
+    }),
+  );
+  // Clear it
+  document.getElementById('bomb-input').value = '';
+  bombPositionInput = null;
+  document.getElementById('bombBox').classList.add('hidden');
+});
+
+document.getElementById('steal-btn1').addEventListener('click', () => {
+  const whichPlayer = document.getElementById('steal-input1').value;
+
+  ws.send(
+    JSON.stringify({
+      type: 'stealInput1',
+      data: whichPlayer,
+    }),
+  );
+});
+
+document.getElementById('steal-btn2').addEventListener('click', () => {
+  const whichCard = document.getElementById('steal-input2').value;
+
+  ws.send(
+    JSON.stringify({
+      type: 'stealInput2',
+      data: whichCard,
+    }),
+  );
+
+  document.getElementById('stealBox1').classList.add('hidden');
+  document.getElementById('stealBox2').classList.add('hidden');
+  document.getElementById('btn3').classList.remove('selected');
+});
+
+document.getElementById('favour-btn').addEventListener('click', () => {
+  const whichPlayer = document.getElementById('favour-input').value;
+
+  ws.send(
+    JSON.stringify({
+      type: 'favourInput',
+      data: whichPlayer,
+    }),
+  );
+  document.getElementById('favourBox').classList.add('hidden');
+});
+
+document.getElementById('favour-btn2').addEventListener('click', () => {
+  const whichCard = document.getElementById('favour-input2').value;
+  console.log(whichCard);
+  ws.send(
+    JSON.stringify({
+      type: 'favourVictimInput',
+      data: whichCard,
+    }),
+  );
+
+  document.getElementById('favourBox2').classList.add('hidden');
+});
+
+document.getElementById('nope-btn1').addEventListener('click', function () {
+  this.classList.add('selected');
+  nope = true;
+});
+
+document.getElementById('nope-btn2').addEventListener('click', function () {
+  this.classList.add('selected');
+  nope = false;
+});
+
+// document.getElementById('nope-submit').addEventListener('click', () => {
+//   if (nope) {
+//     ws.send(
+//       JSON.stringify({
+//         type: 'nopeInput',
+//         data: true,
+//       }),
+//     );
+//     ws.send(
+//       JSON.stringify({
+//         type: 'nopeTrueSource',
+//       }),
+//     );
+//   } else {
+//     ws.send(
+//       JSON.stringify({
+//         type: 'nopeInput',
+//         data: false,
+//       }),
+//     );
+//   }
+//   document.getElementById('nope-btn1').classList.remove('selected');
+//   document.getElementById('nope-btn2').classList.remove('selected');
+//   document.getElementById('nopeBox').classList.add('hidden');
+//   nope = null;
+// });
