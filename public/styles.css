@@ -64,7 +64,7 @@ body {
   opacity: 0;
   transition: opacity 1s;
   font-style: italic;
-  animation: pulse 5s forwards;
+  /*animation: pulse 5s forwards;*/
 }
 
 .ready-title {
@@ -78,6 +78,12 @@ body {
 }
 
 .eventsview {
+  display: flex;
+  justify-content: center;
+}
+
+.countdown-box {
+  opacity: 0;
   display: flex;
   justify-content: center;
 }

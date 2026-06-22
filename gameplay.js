@@ -186,6 +186,12 @@ class GamePlay {
       cardName === 'Rainbow Ralphing Cat'
     ) {
       const array = currentPlayer.hand.filter((el) => el.name === cardName);
+      if (array.length < 2)
+        return {
+          type: 'error',
+          msg: `Naughty ${currentPlayer.name} tried to pull a fast one! (Only one card)`,
+        };
+
       const [a, b] = array;
 
       return {
@@ -195,7 +201,7 @@ class GamePlay {
     } else
       return {
         type: 'error',
-        msg: `Naughty ${currentPlayer.name} does not actually have those two Cat Cards!`,
+        msg: `Naughty ${currentPlayer.name} tried to pull a fast one! (Is not a cat card!)`,
       };
   }
   playCard(currentPlayer, cardName) {
@@ -250,7 +256,7 @@ class GamePlay {
       ) {
         return {
           type: 'catCard',
-          msg: `${currentPlayer.name} plays ${cardName}!`,
+          msg: catCardMsg,
         };
       }
 

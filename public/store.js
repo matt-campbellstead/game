@@ -39,8 +39,8 @@ const gameplay = {
 
 // Lobby UI
 const lobby = {
-  lobbyBox: document.querySelector('.lobby-box'),
-  lobby2: document.querySelector('.lobby2'),
+  lobbyBox1: document.querySelector('.lobby-box--1'),
+  lobbyBox2: document.querySelector('.lobby-box--2'),
   lobbyTitle: document.querySelector('.lobby-title'),
   lobbyHeading: document.querySelector('.lobby-heading'),
   lobbyForm: document.getElementById('lobby-form'),
@@ -63,6 +63,9 @@ const colourArr = [
   'rgb(245,52,179)',
 ];
 
+const cardsMarkup =
+  "<div class='handClass' tabindex='0'><h2>%%TITLE%%</h2></div>";
+
 export {
   hideAlert,
   showAlert,
@@ -74,4 +77,5 @@ export {
   colourArr,
   gameEndContainer,
   gameEndTitle,
+  cardsMarkup,
 };

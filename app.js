@@ -215,7 +215,7 @@ wss.on('connection', (ws, req) => {
       }
     } else if (message.type === 'playCard') {
       const card = message.msg;
-      // NOPE; PLAY IS INTERRUPTED
+      // -- CHECK FOR A NOPE; IF YES, PLAY IS INTERRUPTED --
       let nopePlayerWs;
       let nope;
       let nopePromiseArray = [];
@@ -234,6 +234,9 @@ wss.on('connection', (ws, req) => {
           nopePlayers.splice(playerIndex, 1);
         }
       });
+      // Send UI prompt to the current player to trigger countdown UI
+      if (nopePlayers.length > 0)
+        privateMessage(currentWs, { type: 'nopeCountdown' });
 
       nopePlayers.forEach((player) => {
         nopePlayerWs = clients.get(player);

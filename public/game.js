@@ -43,8 +43,6 @@ ws.onmessage = (event) => {
   }
 
   const message = JSON.parse(event.data);
-  const cardsMarkup =
-    "<div class='handClass' tabindex='0'><h2>%%TITLE%%</h2></div>";
 
   const receiveMsg = (msgType) => {
     if (message.type === msgType) {
@@ -82,7 +80,7 @@ ws.onmessage = (event) => {
   };
 
   if (message.type === 'gameFull') {
-    Store.lobby.lobby2.style.opacity = 1;
+    Store.lobby.lobbyBox2.style.opacity = 1;
     Store.lobby.lobbyTitle.classList.add('hidden');
     Store.lobby.lobbyForm.classList.add('hidden');
     Store.lobby.loadingTextReady.style.opacity = 0;
@@ -98,8 +96,8 @@ ws.onmessage = (event) => {
 
     setTimeout(() => {
       // hide
-      Store.lobby.lobbyBox.classList.add('hidden');
-      Store.lobby.lobbyBox.style.height = '0px';
+      Store.lobby.lobbyBox1.classList.add('hidden');
+      Store.lobby.lobbyBox1.style.height = '0px';
       Store.lobby.loadingTextReady.style.opacity = 0;
       // show
       Store.gameplay.gameplayBox.classList.remove('hidden');
@@ -117,7 +115,7 @@ ws.onmessage = (event) => {
       message.player.hand.forEach((el) => {
         Store.gameplay.cardsBox.insertAdjacentHTML(
           'afterbegin',
-          cardsMarkup.replace('%%TITLE%%', el.name),
+          Store.cardsMarkup.replace('%%TITLE%%', el.name),
         );
       });
 
@@ -142,15 +140,15 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'updateHand') {
-    console.log(message.msg);
-    Store.showAlert('success', message.msg);
+    // console.log(message.msg);
+    // Store.showAlert('success', message.msg);
     // If there is a hand displayed, clear it
     if (Store.gameplay.cardsBox) Store.gameplay.cardsBox.textContent = '';
 
     message.player.hand.forEach((el) => {
       Store.gameplay.cardsBox.insertAdjacentHTML(
         'afterbegin',
-        cardsMarkup.replace('%%TITLE%%', el.name),
+        Store.cardsMarkup.replace('%%TITLE%%', el.name),
       );
     });
     attachCardListeners();
@@ -208,36 +206,76 @@ ws.onmessage = (event) => {
     document.getElementById('nopeBox').classList.remove('hidden');
     Store.showAlert('success', message.msg);
 
+    Store.wait(1)
+      .then(() => {
+        document.querySelector('.countdown-text.nope').textContent = '5...';
+        return Store.wait(1);
+      })
+      .then(() => {
+        document.querySelector('.countdown-text.nope').textContent = '4...';
+        return Store.wait(1);
+      })
+      .then(() => {
+        document.querySelector('.countdown-text.nope').textContent = '3...';
+        return Store.wait(1);
+      })
+      .then(
+        () =>
+          (document.querySelector('.countdown-text.nope').textContent = '2...'),
+      )
+      .catch((err) => console.log('countdown function error:', err));
+
     nopeInputGetter()
-      .then((data) => {
-        console.log(data);
-        // ws.send(
-        //   JSON.stringify({
-        //     type: 'nopeInput',
-        //     data: true,
-        //   }),
-        // );
-        // ws.send(
-        //   JSON.stringify({
-        //     type: 'nopeTrueSource',
-        //   }),
-        // );
+      .then(() => {
+        ws.send(
+          JSON.stringify({
+            type: 'nopeInput',
+            data: nope,
+          }),
+        );
+        ws.send(
+          JSON.stringify({
+            type: 'nopeTrueSource',
+          }),
+        );
       })
       .catch((err) => {
         console.log('Nope function error:', err);
-        // ws.send(
-        //   JSON.stringify({
-        //     type: 'nopeInput',
-        //     data: false,
-        //   }),
-        // );
+      })
+      .finally(() => {
+        document.getElementById('nopeBox').classList.add('hidden');
+        document.getElementById('nope-btn1').classList.remove('selected');
+        document.querySelector('.countdown-text').textContent = '6...';
+        nope = false;
       });
+  }
 
-    document.getElementById('nopeBox').classList.add('hidden');
-    document.getElementById('nope-btn1').classList.remove('selected');
-    document.getElementById('nope-btn2').classList.remove('selected');
+  if (message.type === 'nopeCountdown') {
+    document.querySelector('.countdown-box').style.opacity = 1;
 
-    nope = null;
+    Store.wait(1)
+      .then(() => {
+        document.querySelector('.countdown-text.play').textContent = '5...';
+        return Store.wait(1);
+      })
+      .then(() => {
+        document.querySelector('.countdown-text.play').textContent = '4...';
+        return Store.wait(1);
+      })
+      .then(() => {
+        document.querySelector('.countdown-text.play').textContent = '3...';
+        return Store.wait(1);
+      })
+      .then(
+        () =>
+          (document.querySelector('.countdown-text.play').textContent = '2...'),
+      )
+      .catch((err) => console.log('countdown function error:', err))
+      .finally(() => {
+        // Reset the element and hide it
+        document.querySelector('.countdown-text.play').textContent = '6...';
+        document.querySelector('.countdown-box').style.opacity = 0;
+      });
   }
 
   receiveMsg('endTurn');
@@ -299,12 +337,15 @@ Store.lobby.lobbyForm.addEventListener('submit', function (e) {
     }),
   );
 
+  // Hide Lobby UI part 1
   Store.lobby.lobbyTitle.style.opacity = 0;
   Store.lobby.lobbyFormContainer.style.opacity = 0;
   Store.lobby.lobbyForm.style.opacity = 0;
   Store.lobby.lobbyHeading.style.opacity = 0;
-  Store.lobby.lobby2.style.opacity = 1;
-  Store.lobby.loadingTextReady.opacity = 1;
+  Store.lobby.lobbyBox1.style.height = '0px';
+  // Display Lobby UI part 2
+  Store.lobby.lobbyBox2.style.opacity = 1;
+  Store.lobby.loadingText.style.opacity = 1;
 });
 
 document.getElementById('btn1').addEventListener('click', () => {
@@ -425,35 +466,3 @@ document.getElementById('nope-btn1').addEventListener('click', function () {
   this.classList.add('selected');
   nope = true;
 });
-
-document.getElementById('nope-btn2').addEventListener('click', function () {
-  this.classList.add('selected');
-  nope = false;
-});
-
-// document.getElementById('nope-submit').addEventListener('click', () => {
-//   if (nope) {
-//     ws.send(
-//       JSON.stringify({
-//         type: 'nopeInput',
-//         data: true,
-//       }),
-//     );
-//     ws.send(
-//       JSON.stringify({
-//         type: 'nopeTrueSource',
-//       }),
-//     );
-//   } else {
-//     ws.send(
-//       JSON.stringify({
-//         type: 'nopeInput',
-//         data: false,
-//       }),
-//     );
-//   }
-//   document.getElementById('nope-btn1').classList.remove('selected');
-//   document.getElementById('nope-btn2').classList.remove('selected');
-//   document.getElementById('nopeBox').classList.add('hidden');
-//   nope = null;
-// });
