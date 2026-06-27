@@ -41,22 +41,22 @@ class GamePlay {
     this.stack = [];
     this.cards = {};
     this.players = {};
-    this.x = 0;
-    this.y = 0;
+    this.cardCounter = 0;
+    this.playerCounter = 0;
     this.state = 0;
   }
 
   registerCard(className, cardName, quantity) {
     for (let i = 1; i <= quantity; i++) {
-      this.x++;
-      const dynamicKey = `card${this.x}`;
+      this.cardCounter++;
+      const dynamicKey = `card${this.cardCounter}`;
       this.cards[dynamicKey] = new className(cardName);
     }
   }
 
   registerPlayer(name) {
-    this.y++;
-    const dynamicKey = `player${this.y}`;
+    this.playerCounter++;
+    const dynamicKey = `player${this.playerCounter}`;
     this.players[dynamicKey] = new Player(name);
   }
 

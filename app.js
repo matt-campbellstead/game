@@ -1,27 +1,11 @@
-'use strict';
 const express = require('express');
-const helmet = require('helmet');
 const { WebSocketServer } = require('ws');
 const { createServer } = require('http');
 process.loadEnvFile('./config.env');
-const {
-  Card,
-  Player,
-  GamePlay,
-  RainbowRalphing,
-  BeardCat,
-  CatterMelon,
-  TacoCat,
-  HairyPotato,
-  Defuse,
-  Attack,
-  Favour,
-  Nope,
-  Shuffle,
-  Skip,
-  Future,
-  ExplodingKitten,
-} = require('./gameplay');
+const crypto = require('crypto');
+
+const { GamePlay } = require('./gameplay');
+const GameRoom = require('./mainClass');
 
 const app = express();
 
@@ -53,90 +37,19 @@ app.use((req, res, next) => {
 
 app.use(express.static('public'));
 
-// app.use(helmet());
-// helmet.contentSecurityPolicy({
-//   directives: {
-//     defaultSrc: ["'self'"],
-//     connectSrc: ["'self'", 'http://127.0.0.1:3000', 'ws://localhost:3000'],
-//   },
-// });
-
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
 
-const game = new GamePlay();
-let clients = new Map();
-const initFunction = function () {
-  if (process.env.NODE_ENV === 'production') {
-    game.registerCard(BeardCat, 'Beard Cat', 4);
-    game.registerCard(CatterMelon, 'Cattermelon', 4);
-    game.registerCard(TacoCat, 'Taco Cat', 4);
-    game.registerCard(HairyPotato, 'Hairy Potato Cat', 4);
-    game.registerCard(RainbowRalphing, 'Rainbow Ralphing Cat', 4);
-    game.registerCard(ExplodingKitten, 'Exploding Kitten', 4);
-    game.registerCard(Defuse, 'Defuse', 6);
-    game.registerCard(Attack, 'Attack', 4);
-    game.registerCard(Favour, 'Favour', 4);
-    game.registerCard(Nope, 'Nope', 5);
-    game.registerCard(Shuffle, 'Shuffle', 4);
-    game.registerCard(Skip, 'Skip', 4);
-    game.registerCard(Future, 'See The Future', 5);
-    game.initDefuse(25);
-    game.initBombs(21);
-    game.generateStack();
-    game.dealCards();
-    game.shuffle(game.stack);
-  }
-  if (process.env.NODE_ENV === 'development') {
-    game.registerCard(BeardCat, 'Beard Cat', 4);
-    game.registerCard(ExplodingKitten, 'Exploding Kitten', 4);
-    game.registerCard(Defuse, 'Defuse', 6);
-    game.initDefuse(9);
-    game.initBombs(5);
-    game.generateStack();
+//const clients = new Map();
+let clientCounter = 0;
 
-    game.dealCards();
-  }
-};
+const gameRooms = new Map();
+let roomCounter = 1;
+let roomId = `gameRoom${roomCounter}`;
 
-const initObject = {
-  type: 'init',
-  message: 'Game is initiated!',
-};
-
-const updateObject = {
-  type: 'updateHand',
-  msg: 'Here is the updated set of cards for this hand.',
-  // send the player their hands etc.
-};
-
-const clearUpdateObject = () => {
-  updateObject.player = null;
-  updateObject.msg = null;
-};
-
-let counter = 0;
+gameRooms.set(roomId, new GameRoom(new GamePlay()));
 
 wss.on('connection', (ws, req) => {
-  const getInput = (msgData, targetWs = ws) => {
-    return new Promise((resolve, reject) => {
-      const handleMessage = (msg) => {
-        try {
-          const message = JSON.parse(msg);
-          if (message.type === msgData) {
-            targetWs.off('message', handleMessage);
-            if (message.data === false)
-              throw new Error('player input is false!');
-            resolve(message.data);
-          }
-        } catch (err) {
-          reject(err);
-        }
-      };
-      targetWs.on('message', handleMessage);
-    });
-  };
-
   const broadcast = (data) => {
     for (const client of wss.clients) {
       if (client.readyState === WebSocket.OPEN)
@@ -146,11 +59,46 @@ wss.on('connection', (ws, req) => {
 
   console.log('client connected from', req.socket.remoteAddress);
 
-  counter++;
-  const clientId = `player${counter}`;
-  clients.set(clientId, ws);
+  clientCounter++;
+
+  //clients.set(clientId, ws);
+
+  const currentGameRoom = gameRooms.get(roomId);
+  const clientId = `player${clientCounter}-${crypto.randomUUID()}`;
+  currentGameRoom.setPlayer(clientId, ws);
+
+  if (clientCounter === 5) {
+    // currentGameRoom.setPlayers(clients);
+    //clients.clear(); websocket is erased for the players Map as well - same location in memory
+    console.log(gameRooms);
+  }
+
+  if (clientCounter > 5) {
+    roomCounter++;
+    roomId = `gameRoom${roomCounter}`;
+    gameRooms.set(roomId, new GameRoom(new GamePlay()));
+    clientCounter = 1;
+  }
 
   ws.on('message', async (msg) => {
+    const message = JSON.parse(msg);
+
+    if (message.type === 'name') {
+      currentGameRoom.registerPlayers(message);
+
+      if (Object.keys(currentGameRoom.game.players).length === 5) {
+        //currentGameRoom.setPlayers(clients);
+        currentGameRoom.initFunction();
+      }
+    }
+
+    currentGameRoom.runGame(ws, wss, msg);
+  });
+
+  /*
+  ws.on('message', async (msg) => {
+  
+  
     const message = JSON.parse(msg);
     let dynamicKey = `player${game.state}`;
     let currentWs = clients.get(dynamicKey);
@@ -189,7 +137,7 @@ wss.on('connection', (ws, req) => {
             val.send(JSON.stringify(initObject));
         }
 
-        broadcast({ type: 'playersList', data: game.players });
+        this.broadcastRoom({ type: 'playersList', data: game.players });
 
         const turnPassMsg = game.turnPass();
 
@@ -198,16 +146,16 @@ wss.on('connection', (ws, req) => {
         });
 
         if (turnPassMsg.type === 'winner') {
-          broadcast(turnPassMsg.msg);
+          this.broadcastRoom(turnPassMsg.msg);
           return;
         } else {
-          broadcast({
+          this.broadcastRoom({
             type: 'gameviewUpdate',
             data: game.stack.filter(
               (el) => !(el.setStatus === true) && !(el.discard === true),
             ),
           });
-          broadcast({
+          this.broadcastRoom({
             type: 'turnPass',
             msg: turnPassMsg,
           });
@@ -253,7 +201,7 @@ wss.on('connection', (ws, req) => {
 
         if (nopeData.data === true) {
           // If there are any unsettled promises, resolve them manually?
-          broadcast({
+          this.broadcastRoom({
             type: 'announcement',
             msg: `${game.players[dynamicKey].name}'s play was noped!`,
           });
@@ -383,7 +331,7 @@ wss.on('connection', (ws, req) => {
             clearUpdateObject();
 
             // Tell all clients
-            broadcast({
+            this.broadcastRoom({
               type: 'announcement',
               msg: `${game.players[dynamicKey].name} stole a card from ${victim.name}!!`,
             });
@@ -438,7 +386,7 @@ wss.on('connection', (ws, req) => {
             privateMessage(victimWs, updateObject);
             clearUpdateObject();
             // Tell all clients
-            broadcast({
+            this.broadcastRoom({
               type: 'announcement',
               msg: `${game.players[dynamicKey].name} rubbed peanut butter on their belly and made some new friends. (Got a card from ${victim.name})`,
             });
@@ -446,7 +394,7 @@ wss.on('connection', (ws, req) => {
           .catch((err) => console.log(err));
       }
 
-      broadcast({
+      this.broadcastRoom({
         type: 'playCard',
         msg: playObj.msg,
       });
@@ -455,12 +403,12 @@ wss.on('connection', (ws, req) => {
         if (data.type === 'playerOut') {
           privateMessage(currentWs, data);
 
-          broadcast({ type: 'announcement', msg: data.msg });
+          this.broadcastRoom({ type: 'announcement', msg: data.msg });
 
           setTimeout(() => {
             const turnPassMsg = game.turnPass();
             if (turnPassMsg.type === 'winner') {
-              broadcast({
+              this.broadcastRoom({
                 type: 'announcement',
                 msg: turnPassMsg.msg,
               });
@@ -471,13 +419,13 @@ wss.on('connection', (ws, req) => {
               privateMessage(clients.get(`player${game.state}`), {
                 type: 'startTurn',
               });
-              broadcast({
+              this.broadcastRoom({
                 type: 'gameviewUpdate',
                 data: game.stack.filter(
                   (el) => !(el.setStatus === true) && !(el.discard === true),
                 ),
               });
-              broadcast({ type: 'announcement', msg: turnPassMsg });
+              this.broadcastRoom({ type: 'announcement', msg: turnPassMsg });
             }
           }, 6000);
 
@@ -492,7 +440,7 @@ wss.on('connection', (ws, req) => {
           });
 
           // Tel all clients - 'type' has to be different so as not to activate the UI for all players
-          broadcast({
+          this.broadcastRoom({
             type: 'announcement',
             msg: data.msg,
           });
@@ -520,7 +468,7 @@ wss.on('connection', (ws, req) => {
               });
 
               // Tell all clients
-              broadcast({
+              this.broadcastRoom({
                 type: 'announcement',
                 msg: announcementMsg,
               });
@@ -536,12 +484,12 @@ wss.on('connection', (ws, req) => {
           });
 
           // Tell all clients
-          broadcast({
+          this.broadcastRoom({
             type: 'announcement',
             msg: announcementMsg,
           });
 
-          broadcast({
+          this.broadcastRoom({
             type: 'gameviewUpdate',
             data: game.stack.filter(
               (el) => !(el.setStatus === true) && !(el.discard === true),
@@ -572,21 +520,24 @@ wss.on('connection', (ws, req) => {
     } else if (message.type === 'playTwoCardsIsOn') {
       // Initialise current player's config setting
       game.players[dynamicKey].twoCards = true;
-    }
+    } 
+      
   });
-
+ */
   ws.on('close', () => {
-    const playerOut = Object.keys(game.players).find((el) => el === clientId);
-    if (playerOut) {
-      game.players[playerOut].alive = false;
-      broadcast({
-        type: 'announcement',
-        msg: `${game.players[playerOut].name} has left the game`,
-      });
-      console.log('client disconnected:', clientId);
-      clients.delete(clientId);
-      //clients = clients.filter((client) => client !== ws);
-    } else console.log('client disconnected', clientId);
+    //const playerOut = Object.keys(game.players).find((el) => el === clientId);
+    // if (playerOut) {
+    //   game.players[playerOut].alive = false;
+    //   this.broadcastRoom({
+    //     type: 'announcement',
+    //     msg: `${game.players[playerOut].name} has left the game`,
+    //   });
+    //   console.log('client disconnected:', clientId);
+    //   clients.delete(clientId);
+    //   //clients = clients.filter((client) => client !== ws);
+    // } else console.log('client disconnected', clientId);
+
+    console.log('client disconnected', clientId);
   });
 });
 
