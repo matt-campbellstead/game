@@ -5,6 +5,10 @@ class Card {
     this.name = name;
   }
 
+  set count(number) {
+    Card.count = number;
+  }
+
   set setStatus(val) {
     this.inactive = val;
   }
@@ -31,6 +35,11 @@ class Player {
     this.extraTurns = 0;
     this.alive = true;
   }
+
+  set count(number) {
+    Player.count = number;
+  }
+
   set latestCard(card) {
     this.hand.push(card);
   }
@@ -45,6 +54,10 @@ class GamePlay {
     this.playerCounter = 0;
     this.state = 0;
   }
+
+  // get players() {
+  //   return this.players;
+  // }
 
   registerCard(className, cardName, quantity) {
     for (let i = 1; i <= quantity; i++) {
@@ -134,9 +147,11 @@ class GamePlay {
   }
 
   turnPass() {
-    if (this.state < Player.count) {
+    const numberOfPlayers = Object.keys(this.players).length;
+    console.log('this.players length from turnPass()', numberOfPlayers);
+    if (this.state < numberOfPlayers) {
       this.state++;
-    } else if (this.state >= Player.count) {
+    } else if (this.state >= numberOfPlayers) {
       this.state = 1;
     }
 
@@ -144,9 +159,9 @@ class GamePlay {
     let currentPlayer = this.players[dynamicKey];
 
     while (!currentPlayer.alive) {
-      if (this.state < Player.count) {
+      if (this.state < numberOfPlayers) {
         this.state++;
-      } else if (this.state >= Player.count) {
+      } else if (this.state >= numberOfPlayers) {
         this.state = 1;
       }
       dynamicKey = `player${this.state}`;

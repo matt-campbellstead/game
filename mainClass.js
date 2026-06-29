@@ -95,25 +95,9 @@ class GameRoom {
       type: 'turnPass',
       msg: turnPassMsg,
     });
-  }
 
-  getInput(msgData, targetWs = ws) {
-    return new Promise((resolve, reject) => {
-      const handleMessage = (msg) => {
-        try {
-          const message = JSON.parse(msg);
-          if (message.type === msgData) {
-            targetWs.off('message', handleMessage);
-            if (message.data === false)
-              throw new Error('player input is false!');
-            resolve(message.data);
-          }
-        } catch (err) {
-          reject(err);
-        }
-      };
-      targetWs.on('message', handleMessage);
-    });
+    Object.values(this.game.players)[0].count = 0;
+    Object.values(this.game.cards)[0].count = 0;
   }
 
   registerPlayers(message) {
@@ -138,19 +122,33 @@ class GameRoom {
     const message = JSON.parse(msg);
     console.log('The parsed message is: ', message);
 
-    const privateMessage = (client, data) => {
-      if (client.readyState === WebSocket.OPEN)
-        client.send(JSON.stringify(data));
-    };
-
     const callToNope = (nopePlayerWs, clientKey) => {
-      return this.getInput('nopeInput', nopePlayerWs)
+      return getInput(msg, 'nopeInput', nopePlayerWs)
         .then((data) => {
           if (data === true) return { clientKey, nopePlayerWs, data };
         })
         .catch((err) => {
           throw err;
         });
+    };
+
+    const getInput = (msg, msgData, targetWs = ws) => {
+      return new Promise((resolve, reject) => {
+        const handleMessage = (msg) => {
+          try {
+            const message = JSON.parse(msg);
+            if (message.type === msgData) {
+              targetWs.off('message', handleMessage);
+              if (message.data === false)
+                throw new Error('player input is false!');
+              resolve(message.data);
+            }
+          } catch (err) {
+            reject(err);
+          }
+        };
+        targetWs.on('message', handleMessage);
+      });
     };
 
     if (message.type === 'playCard') {
@@ -183,12 +181,12 @@ class GameRoom {
       });
       // Send UI prompt to the current player to trigger countdown UI
       if (nopePlayers.length > 0)
-        privateMessage(currentWs, { type: 'nopeCountdown' });
+        this.privateMessage(currentWs, { type: 'nopeCountdown' });
 
       nopePlayerWsAll = [...this.players.keys()]
         .map((el) => {
           for (const player of nopePlayers) {
-            if (el.includes(player)) return el;
+            if (el.includes(player)) return this.players.get(el);
           }
         })
         .filter((el) => el);
@@ -200,28 +198,9 @@ class GameRoom {
         });
         nopePromiseArray.push(callToNope(el, nopePlayers[index]));
       });
-      console.log('---------Array: nopePlayerWsAll------------');
-      console.log(nopePlayerWsAll);
-      console.log('---------Array: nopePromiseArray ------------');
-      console.log(nopePromiseArray);
-
-      /*
-      nopePlayers.forEach((player) => {
-        // [player1, player3]
-        nopePlayerWs = this.players.get(player); // this.players = 'player1-36b8f84d-df4e-4d49-b662-bcde71a8764f' => [WebSocket] // etc...
-        privateMessage(nopePlayerWs, {
-          type: 'nope',
-          msg: `${this.game.players[dynamicKey].name} is trying to play a ${card}...`,
-        });
-
-        nopePromiseArray.push(callToNope(nopePlayerWs, player));
-      });
-      */
 
       try {
         const nopeData = await Promise.any(nopePromiseArray);
-        console.log('----------- nopeData ------------');
-        console.log(nopeData);
 
         if (nopeData.data === true) {
           // If there are any unsettled promises, resolve them manually?
@@ -232,16 +211,11 @@ class GameRoom {
 
           // Send update to nopePlayers which will force their UIs to 'hidden'
           nopePlayerWsAll.forEach((ws) =>
-            privateMessage(ws, { type: 'nopeClear' }),
+            this.privateMessage(ws, { type: 'nopeClear' }),
           );
-          /*
-          nopePlayers.forEach((player) => {
-            nopePlayerWs = this.players.get(player);
-            privateMessage(nopePlayerWs, { type: 'nopeClear' });
-          }); */
 
           // Send update to active nopePlayer (the one that responded 'yes' to the nope prompt)
-          privateMessage(nopeData.nopePlayerWs, {
+          this.privateMessage(nopeData.nopePlayerWs, {
             type: 'nopePlayer',
             msg: 'you noped that guy, Nopestradamus!',
           });
@@ -254,7 +228,7 @@ class GameRoom {
 
           // Send update object to active nopePlayer
           this.#updateObject.player = this.game.players[nopeData.clientKey];
-          privateMessage(nopeData.nopePlayerWs, this.#updateObject);
+          this.privateMessage(nopeData.nopePlayerWs, this.#updateObject);
           this.clearUpdateObject();
 
           // Remove card from the hand that nope victim was trying to play -
@@ -267,7 +241,7 @@ class GameRoom {
 
           // Send update object to nope victim
           this.#updateObject.player = this.game.players[dynamicKey];
-          privateMessage(currentWs, this.#updateObject);
+          this.privateMessage(currentWs, this.#updateObject);
           this.clearUpdateObject();
 
           return;
@@ -280,12 +254,6 @@ class GameRoom {
       nopePlayerWsAll.forEach((ws) =>
         this.privateMessage(ws, { type: 'nopeClear' }),
       );
-      /*
-      nopePlayers.forEach((player) => {
-        nopePlayerWs = this.players.get(player);
-        privateMessage(nopePlayerWs, { type: 'nopeClear' });
-      });
-      */
 
       // -- NO NOPE: PLAY CONTINUES --
       const playObj = this.game.turnPlay(card);
@@ -293,7 +261,7 @@ class GameRoom {
       this.#updateObject.player = this.game.players[dynamicKey];
 
       // Send update object to current player
-      privateMessage(currentWs, this.#updateObject);
+      this.privateMessage(currentWs, this.#updateObject);
       this.clearUpdateObject();
 
       if (playObj.type === 'skip') {
@@ -303,7 +271,7 @@ class GameRoom {
           this.#updateObject.msg =
             'You have played the skip card - your turn has automatically ended.';
 
-          privateMessage(currentWs, this.#updateObject);
+          this.privateMessage(currentWs, this.#updateObject);
           this.clearUpdateObject();
         } else if (playObj.mode === 'normal') {
           // CUrrent player is using Skip to simply skip their turn
@@ -311,37 +279,40 @@ class GameRoom {
           this.#updateObject.msg =
             'You have played the skip card - your turn has automatically ended.';
 
-          privateMessage(currentWs, this.#updateObject);
+          this.privateMessage(currentWs, this.#updateObject);
           this.clearUpdateObject();
 
-          privateMessage(currentWs, { type: 'endTurn', mode: 'attack/skip' });
+          this.privateMessage(currentWs, {
+            type: 'endTurn',
+            mode: 'attack/skip',
+          });
           this.game.turnPass();
 
-          privateMessage(this.players.get(`player${this.game.state}`), {
+          this.privateMessage(this.players.get(`player${this.game.state}`), {
             type: 'startTurn',
           });
         }
       }
 
       if (playObj.type === 'future') {
-        privateMessage(currentWs, {
+        this.privateMessage(currentWs, {
           type: 'future',
           data: playObj.data,
         });
       }
 
       if (playObj.type === 'twoCards') {
-        privateMessage(currentWs, playObj);
+        this.privateMessage(currentWs, playObj);
         let victim;
         let victimDynamicKey;
-        this.getInput('stealInput1')
+        getInput('stealInput1')
           .then((data) => {
             if (!data) throw new Error('no data in getInput function!');
 
             victimDynamicKey = `player${data}`;
             victim = this.game.players[victimDynamicKey];
 
-            return this.getInput('stealInput2');
+            return getInput('stealInput2');
           })
           .then((data) => {
             if (!data) throw new Error('no data in getInput function!');
@@ -355,12 +326,12 @@ class GameRoom {
 
             // Update hand for current player
             this.#updateObject.player = this.game.players[dynamicKey];
-            privateMessage(currentWs, this.#updateObject);
+            this.privateMessage(currentWs, this.#updateObject);
             this.clearUpdateObject();
             // Also send to the victim so they see their card disappear!
             this.#updateObject.player = victim;
             const victimWs = this.players.get(victimDynamicKey);
-            privateMessage(victimWs, this.#updateObject);
+            this.privateMessage(victimWs, this.#updateObject);
             this.clearUpdateObject();
 
             // Tell all clients
@@ -374,32 +345,35 @@ class GameRoom {
 
       if (playObj.type === 'attack') {
         this.#updateObject.player = this.game.players[dynamicKey];
-        privateMessage(currentWs, this.#updateObject);
+        this.privateMessage(currentWs, this.#updateObject);
         this.clearUpdateObject();
-        privateMessage(currentWs, { type: 'endTurn', mode: 'attack/skip' });
-        privateMessage(this.players.get(`player${this.game.state}`), {
+        this.privateMessage(currentWs, {
+          type: 'endTurn',
+          mode: 'attack/skip',
+        });
+        this.privateMessage(this.players.get(`player${this.game.state}`), {
           type: 'startTurn',
         }); // ???
       }
 
       if (playObj.type === 'favour') {
-        privateMessage(currentWs, playObj);
+        this.privateMessage(currentWs, playObj);
         let victim;
         let victimDynamicKey;
         let victimWs;
 
-        this.getInput('favourInput')
+        getInput('favourInput')
           .then((data) => {
             if (!data) throw new Error('data is missing!');
             victimDynamicKey = `player${data}`;
             victim = this.game.players[victimDynamicKey];
 
             victimWs = this.players.get(victimDynamicKey);
-            privateMessage(victimWs, {
+            this.privateMessage(victimWs, {
               type: 'favourVictim',
             });
 
-            return this.getInput('favourVictimInput', victimWs);
+            return getInput('favourVictimInput', victimWs);
           })
           .then((data) => {
             if (!data) throw new Error('data is missing!');
@@ -412,11 +386,11 @@ class GameRoom {
 
             // Update hand for current player
             this.#updateObject.player = this.game.players[dynamicKey];
-            privateMessage(currentWs, this.#updateObject);
+            this.privateMessage(currentWs, this.#updateObject);
             this.clearUpdateObject();
             // Also send to the victim so they see their card disappear!
             this.#updateObject.player = victim;
-            privateMessage(victimWs, this.#updateObject);
+            this.privateMessage(victimWs, this.#updateObject);
             this.clearUpdateObject();
             // Tell all clients
             this.broadcastRoom({
@@ -437,7 +411,7 @@ class GameRoom {
       let currentWs = [...this.players.values()][this.game.state - 1];
       this.game.pickUp().then((data) => {
         if (data.type === 'playerOut') {
-          privateMessage(currentWs, data);
+          this.privateMessage(currentWs, data);
 
           this.broadcastRoom({ type: 'announcement', msg: data.msg });
 
@@ -450,11 +424,14 @@ class GameRoom {
               });
 
               const winningClientWs = this.players.get(turnPassMsg.data[0]);
-              privateMessage(winningClientWs, turnPassMsg);
+              this.privateMessage(winningClientWs, turnPassMsg);
             } else {
-              privateMessage(this.players.get(`player${this.game.state}`), {
-                type: 'startTurn',
-              });
+              this.privateMessage(
+                this.players.get(`player${this.game.state}`),
+                {
+                  type: 'startTurn',
+                },
+              );
               this.broadcastRoom({
                 type: 'gameviewUpdate',
                 data: this.game.stack.filter(
@@ -468,10 +445,11 @@ class GameRoom {
           return;
         }
         if (data.type === 'defuseBomb') {
+          console.log('-------- dynamicKey is:', dynamicKey);
           const bombCard = data.card;
 
           // Tell current player
-          privateMessage(currentWs, {
+          this.privateMessage(currentWs, {
             type: 'defuseBomb',
             msg: 'You have picked up an Exploding Kitten!',
           });
@@ -483,7 +461,7 @@ class GameRoom {
           });
 
           // await input from client for the data to call this.game.reInsertBomb()
-          this.getInput('bombInput')
+          getInput('bombInput')
             .then((data) => {
               if (!data)
                 throw new Error(
@@ -495,14 +473,19 @@ class GameRoom {
               this.#updateObject.player = this.game.players[dynamicKey];
               this.#updateObject.msg = data.msg;
               // Tell current player
-              privateMessage(currentWs, this.#updateObject);
+              this.privateMessage(currentWs, this.#updateObject);
               this.clearUpdateObject();
 
               // End current turn and get message from function
               let announcementMsg = this.game.endTurn(
                 this.game.players[dynamicKey],
               );
-              privateMessage(this.players.get(`player${this.game.state}`), {
+
+              let nextPlayerWs = [...this.players.keys()].filter((el) =>
+                el.includes(`player${this.game.state}`),
+              );
+
+              this.privateMessage(this.players.get(nextPlayerWs[0]), {
                 type: 'startTurn',
               });
 
@@ -521,7 +504,11 @@ class GameRoom {
             this.game.players[dynamicKey],
           );
 
-          privateMessage(this.players.get(`player${this.game.state}`), {
+          let nextPlayerWs = [...this.players.keys()].filter((el) =>
+            el.includes(`player${this.game.state}`),
+          );
+
+          this.privateMessage(this.players.get(nextPlayerWs[0]), {
             type: 'startTurn',
           });
 
@@ -542,7 +529,7 @@ class GameRoom {
 
           this.#updateObject.player = this.game.players[dynamicKey];
           this.#updateObject.msg = data.msg;
-          privateMessage(currentWs, this.#updateObject);
+          this.privateMessage(currentWs, this.#updateObject);
           this.clearUpdateObject();
 
           return;
@@ -550,14 +537,13 @@ class GameRoom {
       });
     }
     if (message.type === 'displayData') {
-      let dynamicKey = `player${this.game.state}`;
       let currentWs = [...this.players.values()][this.game.state - 1];
 
       const drawPile = this.game.stack.filter(
         (el) => !(el.setStatus === true) && !(el.discard === true),
       );
 
-      privateMessage(currentWs, {
+      this.privateMessage(currentWs, {
         type: 'devData',
         players: this.game.players,
         stack: this.game.stack,
