@@ -152,14 +152,10 @@ class GameRoom {
     };
 
     if (message.type === 'playCard') {
-      this.broadcastRoom({
-        type: 'announcement',
-        msg: 'crikey mate!',
-      });
       let dynamicKey = `player${this.game.state}`;
       let currentWs = [...this.players.values()][this.game.state - 1];
       const card = message.msg;
-      // -- CHECK FOR A NOPE; IF YES, PLAY IS INTERRUPTED --
+      // --------------- CHECK FOR A NOPE; IF YES, PLAY IS INTERRUPTED ---------------
       let nopePlayerWsAll;
       let nopePlayerWs;
       let nope;
@@ -255,7 +251,7 @@ class GameRoom {
         this.privateMessage(ws, { type: 'nopeClear' }),
       );
 
-      // -- NO NOPE: PLAY CONTINUES --
+      // --------------- NO NOPE: PLAY CONTINUES ---------------
       const playObj = this.game.turnPlay(card);
       console.log(`dynamicKey is ${dynamicKey}`);
       this.#updateObject.player = this.game.players[dynamicKey];
@@ -288,7 +284,11 @@ class GameRoom {
           });
           this.game.turnPass();
 
-          this.privateMessage(this.players.get(`player${this.game.state}`), {
+          let nextPlayerWs = [...this.players.keys()].filter((el) =>
+            el.includes(`player${this.game.state}`),
+          );
+
+          this.privateMessage(this.players.get(nextPlayerWs[0]), {
             type: 'startTurn',
           });
         }
@@ -351,9 +351,17 @@ class GameRoom {
           type: 'endTurn',
           mode: 'attack/skip',
         });
-        this.privateMessage(this.players.get(`player${this.game.state}`), {
+
+        let nextPlayerWs = [...this.players.keys()].filter((el) =>
+          el.includes(`player${this.game.state}`),
+        );
+
+        this.privateMessage(this.players.get(nextPlayerWs[0]), {
           type: 'startTurn',
-        }); // ???
+        });
+        // this.privateMessage(this.players.get(`player${this.game.state}`), {
+        //   type: 'startTurn',
+        // }); // ???
       }
 
       if (playObj.type === 'favour') {
@@ -423,15 +431,21 @@ class GameRoom {
                 msg: turnPassMsg.msg,
               });
 
-              const winningClientWs = this.players.get(turnPassMsg.data[0]);
-              this.privateMessage(winningClientWs, turnPassMsg);
-            } else {
-              this.privateMessage(
-                this.players.get(`player${this.game.state}`),
-                {
-                  type: 'startTurn',
-                },
+              const winningClientWs = [...this.players.keys()].filter((el) =>
+                el.includes(turnPassMsg.data[0]),
               );
+              const winner = this.players.get(winningClientWs);
+
+              this.privateMessage(winner, turnPassMsg);
+            } else {
+              let nextPlayerWs = [...this.players.keys()].filter((el) =>
+                el.includes(`player${this.game.state}`),
+              );
+
+              this.privateMessage(this.players.get(nextPlayerWs[0]), {
+                type: 'startTurn',
+              });
+
               this.broadcastRoom({
                 type: 'gameviewUpdate',
                 data: this.game.stack.filter(
