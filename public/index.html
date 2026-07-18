@@ -3,12 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="/assets/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>//Exploding Kittens!\\</title>
   </head>
   <body>
     <div class="title-box">
-      <h1 class="title">🙀🙀🙀Exploding Kittens!💣💥💥</h1>
+      <!--<h1 class="title">🙀🙀🙀Exploding Kittens!💣💥💥</h1>!-->
+      <img class="title-el" src="/assets/title-element.png" />
+      <img src="/assets/title.png" />
+      <img class="title-el" src="/assets/title-element.png" />
     </div>
 
     <div class="lobby-box--1">
@@ -122,6 +126,21 @@
         <div class="cardstack">
           <h2 class="cardstack-title">Drawpile:</h2>
           <h3 class="cardstack-count"></h3>
+          <div class="stack-class">
+            <div class="outer">
+              <div class="inner3">
+                <div class="inner2">
+                  <span class="geometric-el--1">
+                    💥💥💥💥💥💥💥💥💥💥💥💥💥💥
+                  </span>
+                  <img src="/assets/card-back-title.webp" />
+                  <span class="geometric-el--2">
+                    💥💥💥💥💥💥💥💥💥💥💥💥💥💥
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="players-panel">
           <ul class="players-list"></ul>
@@ -134,7 +153,15 @@
 
     <div class="hidden" id="gameplay">
       <div class="button-box">
-        <h3 class="player-name-display"></h3>
+        <div class="player-name-display">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <div class="content">
+            <h2 class="player-name-display--text"></h2>
+          </div>
+        </div>
 
         <button class="btn gameplay" id="btn1" disabled>Play Card</button>
         <button class="btn gameplay" id="btn2" disabled>End Turn</button>

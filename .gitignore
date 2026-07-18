@@ -1,5 +1,5 @@
 /node_modules
 /discard
-/game/config.env
-/game/.DS_Store
-/game/.prettierrc
+/config.env
+/.DS_Store
+/.prettierrc

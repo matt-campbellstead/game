@@ -5,7 +5,8 @@ let inputString = null;
 const attachCardListeners = () => {
   document.querySelectorAll('.handClass').forEach((el) => {
     el.addEventListener('click', function () {
-      inputString = inputString === null ? this.children[0].textContent : null;
+      inputString =
+        inputString === null ? this.children[0].children[1].textContent : null;
       console.log(
         'this is the value of inputString in the event listener:',
         inputString,
@@ -98,6 +99,7 @@ ws.onmessage = (event) => {
       // hide
       Store.lobby.lobbyBox1.classList.add('hidden');
       Store.lobby.lobbyBox1.style.height = '0px';
+      Store.lobby.lobbyBox2.style.height = '0px';
       Store.lobby.loadingTextReady.style.opacity = 0;
       // show
       Store.gameplay.gameplayBox.classList.remove('hidden');
@@ -106,17 +108,21 @@ ws.onmessage = (event) => {
       Store.gameplay.movesTracker.style.opacity = 1;
       Store.gameplay.mainButtons.style.opacity = 1;
       Store.gameplay.cardsContainer.style.opacity = 1;
-      Store.gameplay.playerName.textContent = message.player.name;
+      //Store.gameplay.playerName.textContent = message.player.name;
+      document.querySelector('.player-name-display--text').textContent =
+        message.player.name;
 
       // If there is a hand displayed, clear it
       if (Store.gameplay.cardsBox) Store.gameplay.cardsBox.textContent = '';
 
       // Display the new hand
       message.player.hand.forEach((el) => {
-        Store.gameplay.cardsBox.insertAdjacentHTML(
-          'afterbegin',
-          Store.cardsMarkup.replace('%%TITLE%%', el.name),
-        );
+        const cardHtml = Store.cardsMarkup
+          .replace('%%TITLE%%', el.name)
+          .replace('%%CLASS%%', el.class)
+          .replace('%%IMG%%', el.img);
+
+        Store.gameplay.cardsBox.insertAdjacentHTML('afterbegin', cardHtml);
       });
 
       attachCardListeners();
@@ -146,10 +152,12 @@ ws.onmessage = (event) => {
     if (Store.gameplay.cardsBox) Store.gameplay.cardsBox.textContent = '';
 
     message.player.hand.forEach((el) => {
-      Store.gameplay.cardsBox.insertAdjacentHTML(
-        'afterbegin',
-        Store.cardsMarkup.replace('%%TITLE%%', el.name),
-      );
+      const cardHtml = Store.cardsMarkup
+        .replace('%%TITLE%%', el.name)
+        .replace('%%CLASS%%', el.class)
+        .replace('%%IMG%%', el.img);
+
+      Store.gameplay.cardsBox.insertAdjacentHTML('afterbegin', cardHtml);
     });
     attachCardListeners();
   }
