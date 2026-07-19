@@ -438,21 +438,71 @@ class GamePlay {
   }
 }
 
-class CatCard extends Card {}
+class CatCard extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'catcard';
+    this.img = '/assets/Cat-Icon-PNG-Photo.png';
+  }
+}
 class RainbowRalphing extends CatCard {}
 class BeardCat extends CatCard {}
 class CatterMelon extends CatCard {}
 class TacoCat extends CatCard {}
 class HairyPotato extends CatCard {}
 
-class Defuse extends Card {}
-class Attack extends Card {}
-class Favour extends Card {}
-class Nope extends Card {}
-class Shuffle extends Card {}
-class Skip extends Card {}
+class Defuse extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'defuse';
+    this.img =
+      '/assets/h09HXnnNby_jSSp4FtqQYBrS6cMkU1rAYVJEqsV7dbZV10_Hr3wr4qqOJmRnzKCyw5IY5BCo0A=s900-c-k-c0x00ffffff-no-rj-4170380086.jpg';
+  }
+}
+class Attack extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'attack';
+    this.img = '/assets/lightning-bolt-512-583274793.gif';
+  }
+}
+class Favour extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'favour';
+    this.img = '/assets/Black-Heart-Flat-icon.png';
+  }
+}
+class Nope extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'nope';
+    this.img =
+      '/assets/1000_F_1029556618_924vb5QAwErhNiJZxySv7ds6d1OJPtWc-3654371731.jpg';
+  }
+}
+class Shuffle extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'shuffle';
+    this.img =
+      '/assets/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI0LTAzL3JtMTc0MC1iYi0xNTQucG5n-2446683966.jpg';
+  }
+}
+class Skip extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'skip';
+    this.img = '/assets/685134.png';
+  }
+}
 
 class Future extends Card {
+  constructor(name) {
+    super(name);
+    this.class = 'see-the-future';
+    this.img = '/assets/red-eyeball-icon-sm-2973528285.png';
+  }
   previewThreeCards(array) {
     const stackCards = array.filter((el) => !el.setStatus);
     const threeCards = [];

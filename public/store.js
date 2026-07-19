@@ -64,7 +64,7 @@ const colourArr = [
 ];
 
 const cardsMarkup =
-  "<div class='handClass' tabindex='0'><h2>%%TITLE%%</h2></div>";
+  "<div class='handClass' tabindex='0'><div class='%%CLASS%%'><img class='card-icon' src='%%IMG%%'><h3 class='card-title'>%%TITLE%%</h3></div></div>";
 
 export {
   hideAlert,
