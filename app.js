@@ -6,6 +6,7 @@ const crypto = require('crypto');
 
 const { GamePlay } = require('./gameplay');
 const GameRoom = require('./orchestration/mainClass');
+const { initFunction } = require('./orchestration/initialise');
 
 const app = express();
 
