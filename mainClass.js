@@ -303,16 +303,22 @@ class GameRoom {
 
       if (playObj.type === 'twoCards') {
         this.privateMessage(currentWs, playObj);
+
         let victim;
         let victimDynamicKey;
-        getInput('stealInput1')
+        let victimArr;
+
+        getInput(msg, 'stealInput1')
           .then((data) => {
             if (!data) throw new Error('no data in getInput function!');
 
             victimDynamicKey = `player${data}`;
             victim = this.game.players[victimDynamicKey];
+            victimArr = [...this.players.keys()].filter((el) =>
+              el.includes(victimDynamicKey),
+            );
 
-            return getInput('stealInput2');
+            return getInput(msg, 'stealInput2');
           })
           .then((data) => {
             if (!data) throw new Error('no data in getInput function!');
@@ -330,7 +336,7 @@ class GameRoom {
             this.clearUpdateObject();
             // Also send to the victim so they see their card disappear!
             this.#updateObject.player = victim;
-            const victimWs = this.players.get(victimDynamicKey);
+            const victimWs = this.players.get(victimArr[0]);
             this.privateMessage(victimWs, this.#updateObject);
             this.clearUpdateObject();
 
@@ -370,22 +376,25 @@ class GameRoom {
         let victimDynamicKey;
         let victimWs;
 
-        getInput('favourInput')
+        getInput(msg, 'favourInput')
           .then((data) => {
             if (!data) throw new Error('data is missing!');
             victimDynamicKey = `player${data}`;
-            victim = this.game.players[victimDynamicKey];
 
-            victimWs = this.players.get(victimDynamicKey);
+            victim = this.game.players[victimDynamicKey];
+            let victimArr = [...this.players.keys()].filter((el) =>
+              el.includes(victimDynamicKey),
+            );
+
+            victimWs = this.players.get(victimArr[0]);
             this.privateMessage(victimWs, {
               type: 'favourVictim',
             });
 
-            return getInput('favourVictimInput', victimWs);
+            return getInput(msg, 'favourVictimInput', victimWs);
           })
           .then((data) => {
             if (!data) throw new Error('data is missing!');
-
             const card = victim.hand[data];
             // Give card to current player
             this.game.players[dynamicKey].hand.push(card);
@@ -475,8 +484,9 @@ class GameRoom {
           });
 
           // await input from client for the data to call this.game.reInsertBomb()
-          getInput('bombInput')
+          getInput(msg, 'bombInput')
             .then((data) => {
+              console.log('---- bomb input data:', data);
               if (!data)
                 throw new Error(
                   'no exploding kitten data received from getInput()!',
@@ -486,6 +496,7 @@ class GameRoom {
 
               this.#updateObject.player = this.game.players[dynamicKey];
               this.#updateObject.msg = data.msg;
+              console.log('---------- updateObject: ', this.#updateObject);
               // Tell current player
               this.privateMessage(currentWs, this.#updateObject);
               this.clearUpdateObject();
@@ -498,6 +509,7 @@ class GameRoom {
               let nextPlayerWs = [...this.players.keys()].filter((el) =>
                 el.includes(`player${this.game.state}`),
               );
+              console.log('------------ next player is:', nextPlayerWs);
 
               this.privateMessage(this.players.get(nextPlayerWs[0]), {
                 type: 'startTurn',
