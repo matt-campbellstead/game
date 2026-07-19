@@ -5,7 +5,7 @@ process.loadEnvFile('./config.env');
 const crypto = require('crypto');
 
 const { GamePlay } = require('./gameplay');
-const GameRoom = require('./mainClass');
+const GameRoom = require('./orchestration/mainClass');
 
 const app = express();
 
@@ -101,13 +101,13 @@ wss.on('connection', (ws, req) => {
       currentMessageRoom.registerPlayers(message);
 
       if (Object.keys(currentMessageRoom.game.players).length === 5)
-        currentMessageRoom.initFunction();
+        initFunction(currentMessageRoom.game, currentMessageRoom.players);
     }
 
     try {
       currentMessageRoom.runGame(ws, wss, msg);
     } catch (err) {
-      console.error('👺 haibo!', err);
+      console.error('Error running the game!', err);
     }
   });
 
