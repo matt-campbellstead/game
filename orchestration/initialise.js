@@ -1,0 +1,77 @@
+const {
+  BeardCat,
+  CatterMelon,
+  TacoCat,
+  HairyPotato,
+  RainbowRalphing,
+  ExplodingKitten,
+  Defuse,
+  Attack,
+  Favour,
+  Nope,
+  Shuffle,
+  Skip,
+  Future,
+} = require('../gameplay');
+
+const { privateMessage, broadcastRoom } = require('../utils/messaging');
+
+initFunction = function (game, clients) {
+  game.registerCard(BeardCat, 'Beard Cat', 4);
+  game.registerCard(CatterMelon, 'Cattermelon', 4);
+  game.registerCard(TacoCat, 'Taco Cat', 4);
+  game.registerCard(HairyPotato, 'Hairy Potato Cat', 4);
+  game.registerCard(RainbowRalphing, 'Rainbow Ralphing Cat', 4);
+  game.registerCard(ExplodingKitten, 'Exploding Kitten', 4);
+  game.registerCard(Defuse, 'Defuse', 6);
+  game.registerCard(Attack, 'Attack', 4);
+  game.registerCard(Favour, 'Favour', 4);
+  game.registerCard(Nope, 'Nope', 5);
+  game.registerCard(Shuffle, 'Shuffle', 4);
+  game.registerCard(Skip, 'Skip', 4);
+  game.registerCard(Future, 'See The Future', 5);
+  game.initDefuse(25);
+  game.initBombs(21);
+  game.generateStack();
+  game.dealCards();
+  game.shuffle(game.stack);
+
+  const playerWs = [...clients.values()];
+  playerWs.forEach((el, i) => {
+    let dynamicKey = `player${i + 1}`;
+    privateMessage(el, {
+      player: game.players[dynamicKey],
+      type: 'init',
+      message: 'Game is initiated!',
+    });
+  });
+
+  broadcastRoom(clients, {
+    type: 'playersList',
+    data: game.players,
+  });
+
+  const turnPassMsg = game.turnPass();
+
+  privateMessage(playerWs[game.state - 1], {
+    // this.privateMessage(this.players.get(`player-${this.game.state}`)
+    type: 'startTurn',
+  });
+
+  broadcastRoom(clients, {
+    type: 'gameviewUpdate',
+    data: game.stack.filter(
+      (el) => !(el.setStatus === true) && !(el.discard === true),
+    ),
+  });
+
+  broadcastRoom(clients, {
+    type: 'turnPass',
+    msg: turnPassMsg,
+  });
+
+  Object.values(game.players)[0].count = 0;
+  Object.values(game.cards)[0].count = 0;
+};
+
+module.exports = { initFunction };
