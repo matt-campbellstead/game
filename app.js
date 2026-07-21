@@ -5,8 +5,10 @@ const { createServer } = require('http');
 const crypto = require('crypto');
 const setHeaders = require('./utils/setHeaders');
 
-const { GamePlay } = require('./gameplay');
-const GameRoom = require('./mainClass');
+const GameRoom = require('./orchestration/mainClass');
+const MatchMaker = require('./matchMakerClass');
+const { initFunction } = require('./orchestration/initialise');
+const { broadcastRoom, broadcastAll } = require('./utils/messaging');
 
 const app = express();
 
@@ -16,61 +18,49 @@ app.use(express.static('public'));
 
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
+const matchMaker = new MatchMaker();
 
-const broadcast = (data) => {
-  for (const client of wss.clients) {
-    if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(data));
-  }
-};
-
-let clientCounter = 0;
-
-const gameRooms = new Map();
-let roomCounter = 1;
-let roomId = `gameRoom${roomCounter}`;
-
-gameRooms.set(roomId, new GameRoom(new GamePlay()));
+if (GameRoom.count === 101) {
+  console.log('100 instances of GameRoom have been reached!');
+  process.on('SIGTERM', () => {
+    wss.clients.forEach((client) => client.close(1001, 'Server shutting down'));
+    server.close();
+  });
+  // Restart?
+}
 
 wss.on('connection', (ws, req) => {
+  // TO DO: server-side rate limiting
   console.log('client connected from', req.socket.remoteAddress);
 
-  clientCounter++;
-  let clientId = `player${clientCounter}-${crypto.randomUUID()}`;
-  let currentGameRoom = gameRooms.get(roomId);
+  matchMaker.clientCounter++;
+  let clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
+  let currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
 
-  if (clientCounter <= 5) {
+  if (matchMaker.clientCounter <= 5) {
     currentGameRoom.setPlayer(clientId, ws);
   }
 
-  if (clientCounter > 5) {
-    clientCounter = 1;
-    roomCounter++;
-    roomId = `gameRoom${roomCounter}`;
-    gameRooms.set(roomId, new GameRoom(new GamePlay()));
-    currentGameRoom = gameRooms.get(roomId);
-    clientId = `player${clientCounter}-${crypto.randomUUID()}`;
+  if (matchMaker.clientCounter > 5) {
+    matchMaker.makeNewRoom();
+    currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
+    clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
     currentGameRoom.setPlayer(clientId, ws);
-
-    console.log(gameRooms);
+    console.log(matchMaker.gameRooms);
   }
 
   ws.on('message', async (msg) => {
     const message = JSON.parse(msg);
 
-    // put logic here for determining from which gameroom the client
-    // is sending the message.
-    // a variable like 'currentGameRoom' will then be used below.
-    // every time a message comes in, this function will execute code
-    // for that particular game.
     let currentMessageOrigin = null;
 
-    [...gameRooms].forEach((room) => {
+    [...matchMaker.gameRooms].forEach((room) => {
       for (const playerWs of [...room[1].players.values()]) {
         if (playerWs === ws) currentMessageOrigin = room[0];
       }
     });
 
-    let currentMessageRoom = gameRooms.get(currentMessageOrigin);
+    let currentMessageRoom = matchMaker.gameRooms.get(currentMessageOrigin);
 
     if (message.type === 'name') {
       // Using the above logic, use the corresponding gameroom methods
@@ -78,13 +68,13 @@ wss.on('connection', (ws, req) => {
       currentMessageRoom.registerPlayers(message);
 
       if (Object.keys(currentMessageRoom.game.players).length === 5)
-        currentMessageRoom.initFunction();
+        initFunction(currentMessageRoom.game, currentMessageRoom.players);
     }
 
     try {
       currentMessageRoom.runGame(ws, wss, msg);
     } catch (err) {
-      console.error('👺 haibo!', err);
+      console.error('Error running the game!', err);
     }
   });
 
@@ -92,14 +82,14 @@ wss.on('connection', (ws, req) => {
     // Does the game need to stop if a player leaves prematurely???
     let currentMessageOrigin = null;
 
-    [...gameRooms].forEach((room) => {
+    [...matchMaker.gameRooms].forEach((room) => {
       for (const playerWs of [...room[1].players.values()]) {
         if (playerWs === ws) currentMessageOrigin = room[0];
       }
     });
 
-    let currentMessageRoom = gameRooms.get(currentMessageOrigin);
-    const playerOut = [...gameRooms]
+    let currentMessageRoom = matchMaker.gameRooms.get(currentMessageOrigin);
+    const playerOut = [...matchMaker.gameRooms]
       .flatMap((room) => [...room[1].players])
       .find((el) => el[1] === ws);
 
@@ -109,7 +99,7 @@ wss.on('connection', (ws, req) => {
           false;
       }
 
-      currentMessageRoom.broadcastRoom({
+      broadcastRoom(currentMessageRoom.players, {
         type: 'announcement',
         msg: `${currentMessageRoom.game.players[playerOut[0].split('-')[0]] ? currentMessageRoom.game.players[playerOut[0].split('-')[0]].name : playerOut[0].split('-')[0]} has left the game`,
       });
@@ -118,6 +108,8 @@ wss.on('connection', (ws, req) => {
 
       currentMessageRoom.players.delete(playerOut[0]);
     } else console.log('client disconnected', clientId);
+
+    // TO DO: logic to check if GameRoom.players is an empty map, if yes, delete it from game room Map
   });
 });
 

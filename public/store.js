@@ -66,6 +66,9 @@ const colourArr = [
 const cardsMarkup =
   "<div class='handClass' tabindex='0'><div class='%%CLASS%%'><img class='card-icon' src='%%IMG%%'><h3 class='card-title'>%%TITLE%%</h3></div></div>";
 
+const errorHtml =
+  "<div class='error'><h1>%ERRHEADING%</h1><h2>%ERRMESSAGE%</h2></div>";
+
 export {
   hideAlert,
   showAlert,
@@ -78,4 +81,5 @@ export {
   gameEndContainer,
   gameEndTitle,
   cardsMarkup,
+  errorHtml,
 };

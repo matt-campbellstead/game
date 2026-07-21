@@ -1,0 +1,62 @@
+const { privateMessage, broadcastRoom } = require('../utils/messaging');
+const { getInput } = require('../utils/getInput');
+
+const favourPlay = function (gameRoom, ws, playObj, msg) {
+  const game = gameRoom.game;
+  const players = gameRoom.players;
+  let dynamicKey = `player${game.state}`;
+  let currentWs = [...players.values()][game.state - 1];
+
+  privateMessage(currentWs, playObj);
+
+  let victim;
+  let victimDynamicKey;
+  let victimWs;
+
+  getInput(msg, 'favourInput', ws)
+    .then((data) => {
+      if (!data) throw new Error('data is missing!');
+      victimDynamicKey = `player${data}`;
+
+      victim = game.players[victimDynamicKey];
+      let victimArr = [...players.keys()].filter((el) =>
+        el.includes(victimDynamicKey),
+      );
+
+      victimWs = players.get(victimArr[0]);
+      privateMessage(victimWs, {
+        type: 'favourVictim',
+      });
+
+      return getInput(msg, 'favourVictimInput', victimWs);
+    })
+    .then((data) => {
+      if (!data) throw new Error('data is missing!');
+      const card = victim.hand[data];
+      // Give card to current player
+      game.players[dynamicKey].hand.push(card);
+      // Splice() from original player's hand:
+      victim.hand.splice(data, 1);
+
+      // Update hand for current player
+      gameRoom.getUpdateObject();
+      gameRoom.setUpdateObjectPlayer();
+      gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
+      privateMessage(currentWs, gameRoom.getUpdateObject());
+      gameRoom.clearUpdateObject();
+
+      // Also send to the victim so they see their card disappear!
+      gameRoom.setUpdateObjectPlayer(victim);
+      privateMessage(victimWs, gameRoom.getUpdateObject());
+      gameRoom.clearUpdateObject();
+
+      // Tell all clients
+      broadcastRoom(players, {
+        type: 'announcement',
+        msg: `${game.players[dynamicKey].name} rubbed peanut butter on their belly and made some new friends. (Got a card from ${victim.name})`,
+      });
+    })
+    .catch((err) => console.log(err));
+};
+
+module.exports = { favourPlay };
