@@ -64,13 +64,14 @@ class GameRoom {
       const card = message.msg;
 
       // -- CHECK FOR A NOPE; IF YES, PLAY IS INTERRUPTED -----
-      await nopePlay(this, ws, card);
+      const nopeBoolean = await nopePlay(this, ws, card, msg);
+      if (nopeBoolean) return;
       // -- NO NOPE: PLAY CONTINUES ----
 
       const playObj = this.game.turnPlay(card);
 
-      let dynamicKey = `player${game.state}`;
-      let currentWs = [...players.values()][game.state - 1];
+      let dynamicKey = `player${this.game.state}`;
+      let currentWs = [...this.players.values()][this.game.state - 1];
       console.log(`dynamicKey is ${dynamicKey}`);
 
       this.#updateObject.player = this.game.players[dynamicKey];
@@ -102,7 +103,7 @@ class GameRoom {
         favourPlay(this, ws, playObj, msg);
       }
 
-      broadcastRoom({
+      broadcastRoom(this.players, {
         type: 'playCard',
         msg: playObj.msg,
       });
@@ -117,7 +118,7 @@ class GameRoom {
           playerOutFunction(this, data);
         }
         if (data.type === 'defuseBomb') {
-          defuseBombFunction(this, data, msg);
+          defuseBombFunction(this, data, msg, ws);
         }
         if (data.type === 'safeCard') {
           safeCardFunction(this, data);

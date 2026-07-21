@@ -1,7 +1,7 @@
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 const { callToNope } = require('../utils/callToNope');
 
-const nopePlay = async function (gameRoom, ws, card) {
+const nopePlay = async function (gameRoom, ws, card, msg) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
@@ -43,7 +43,7 @@ const nopePlay = async function (gameRoom, ws, card) {
       type: 'nope',
       msg: `${game.players[dynamicKey].name} is trying to play a ${card}...`,
     });
-    nopePromiseArray.push(callToNope(el, nopePlayers[index]));
+    nopePromiseArray.push(callToNope(el, nopePlayers[index], msg));
   });
 
   try {
@@ -51,7 +51,7 @@ const nopePlay = async function (gameRoom, ws, card) {
 
     if (nopeData.data === true) {
       // If there are any unsettled promises, resolve them manually?
-      broadcastRoom({
+      broadcastRoom(players, {
         type: 'announcement',
         msg: `${game.players[dynamicKey].name}'s play was noped!`,
       });
@@ -91,7 +91,7 @@ const nopePlay = async function (gameRoom, ws, card) {
       privateMessage(currentWs, gameRoom.getUpdateObject());
       gameRoom.clearUpdateObject();
 
-      return;
+      return true;
     }
   } catch (err) {
     console.log(err.message);

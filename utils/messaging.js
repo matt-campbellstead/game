@@ -8,4 +8,11 @@ const broadcastRoom = (players, data) => {
   }
 };
 
-module.exports = { privateMessage, broadcastRoom };
+const broadcastAll = (data, clients) => {
+  for (const client of clients) {
+    // wss.clients
+    if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(data));
+  }
+};
+
+module.exports = { privateMessage, broadcastRoom, broadcastAll };

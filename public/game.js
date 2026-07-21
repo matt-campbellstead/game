@@ -26,6 +26,8 @@ const nopeInputGetter = () => {
   });
 };
 
+let playerId;
+
 const ws = new WebSocket('ws://localhost:3000');
 
 ws.onopen = () => {
@@ -35,7 +37,21 @@ ws.onopen = () => {
 
 ws.onerror = (err) => console.error('Websocket error:', err);
 
-ws.onclose = () => console.log('Websocket disconnected.');
+ws.onclose = () => {
+  document.querySelector('.eventsview').classList.add('hidden');
+  document.getElementById('gameview').classList.add('hidden');
+  document.getElementById('gameplay').classList.add('hidden');
+
+  const displayError = Store.errorHtml
+    .replace('%ERRHEADING%', 'Something went wrong :(')
+    .replace('%ERRMESSAGE%', 'Please come back again later.');
+
+  document
+    .querySelector('.title-box')
+    .insertAdjacentHTML('afterend', displayError);
+
+  console.log('Websocket disconnected.');
+};
 
 ws.onmessage = (event) => {
   if (event.data instanceof Blob) {
@@ -90,6 +106,7 @@ ws.onmessage = (event) => {
 
   if (message.type === 'init') {
     console.log(message);
+    playerId = message.player.playerId;
     Store.lobby.lobbyTitle.classList.add('hidden');
     Store.lobby.loadingText.classList.add('hidden');
     Store.lobby.loadingTextReady.style.opacity = 1;
@@ -185,10 +202,10 @@ ws.onmessage = (event) => {
       });
   }
 
-  if (message.type === 'endTurn' && message.mode === 'attack/skip')
+  if (message.type === 'endTurn' && message.mode === 'attack/skip') {
+    console.log(message);
     Store.toggleButtons();
-
-  //let colourCount = 0;
+  }
 
   if (message.type === 'announcement' || message.type === 'playCard') {
     const date = new Date().toLocaleString('en-ZA');
@@ -198,11 +215,6 @@ ws.onmessage = (event) => {
       'afterbegin',
       `<li class="moves-message">${date.split(', ')[1]} // ${message.msg} //</li>`,
     );
-    // document.querySelector('.moves-message').style.color =
-    //   Store.colourArr[colourCount];
-    // colourCount =
-    //   colourCount === Store.colourArr.length - 1 ? 0 : colourCount++;
-    // console.log(colourCount);
   }
 
   if (message.type === 'gameviewUpdate') {
@@ -216,20 +228,24 @@ ws.onmessage = (event) => {
 
     Store.wait(1)
       .then(() => {
-        document.querySelector('.countdown-text.nope').textContent = '5...';
+        document.querySelector('.countdown-text.nope-text').textContent =
+          '5...';
         return Store.wait(1);
       })
       .then(() => {
-        document.querySelector('.countdown-text.nope').textContent = '4...';
+        document.querySelector('.countdown-text.nope-text').textContent =
+          '4...';
         return Store.wait(1);
       })
       .then(() => {
-        document.querySelector('.countdown-text.nope').textContent = '3...';
+        document.querySelector('.countdown-text.nope-text').textContent =
+          '3...';
         return Store.wait(1);
       })
       .then(
         () =>
-          (document.querySelector('.countdown-text.nope').textContent = '2...'),
+          (document.querySelector('.countdown-text.nope-text').textContent =
+            '2...'),
       )
       .catch((err) => console.log('countdown function error:', err));
 
@@ -421,6 +437,17 @@ document.getElementById('bomb-form').addEventListener('submit', function (e) {
 
 document.getElementById('steal-btn1').addEventListener('click', () => {
   const whichPlayer = document.getElementById('steal-input1').value;
+  if (whichPlayer < 1 || whichPlayer > 5) {
+    Store.showAlert(
+      'error',
+      'Invalid player number! Choose a number from the player list.',
+    );
+    return;
+  }
+  if (whichPlayer === playerId) {
+    Store.showAlert('error', 'You cannot steal from yourself!');
+    return;
+  }
 
   ws.send(
     JSON.stringify({
@@ -432,6 +459,13 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
 
 document.getElementById('steal-btn2').addEventListener('click', () => {
   const whichCard = document.getElementById('steal-input2').value;
+  if (whichCard < 1 || whichCard > 8) {
+    Store.showAlert(
+      'error',
+      "Invalid card number. Choose a number based on the player's hand",
+    );
+    return;
+  }
 
   ws.send(
     JSON.stringify({
@@ -447,6 +481,17 @@ document.getElementById('steal-btn2').addEventListener('click', () => {
 
 document.getElementById('favour-btn').addEventListener('click', () => {
   const whichPlayer = document.getElementById('favour-input').value;
+  if (whichPlayer < 1 || whichPlayer > 5) {
+    Store.showAlert(
+      'error',
+      'Invalid player number! Choose a number from the player list.',
+    );
+    return;
+  }
+  if (whichPlayer === playerId) {
+    Store.showAlert('error', 'You cannot steal from yourself!');
+    return;
+  }
 
   ws.send(
     JSON.stringify({

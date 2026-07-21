@@ -2,6 +2,8 @@ const { getInput } = require('../utils/getInput');
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 
 const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
+  const game = gameRoom.game;
+  const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
   let currentWs = [...players.values()][game.state - 1];
 
@@ -11,7 +13,7 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
   let victimDynamicKey;
   let victimArr;
 
-  getInput(msg, 'stealInput1')
+  getInput(msg, 'stealInput1', ws)
     .then((data) => {
       if (!data) throw new Error('no data in getInput function!');
 
@@ -21,7 +23,7 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
         el.includes(victimDynamicKey),
       );
 
-      return getInput(msg, 'stealInput2');
+      return getInput(msg, 'stealInput2', ws);
     })
     .then((data) => {
       if (!data) throw new Error('no data in getInput function!');
@@ -34,17 +36,18 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
       game.players[dynamicKey].twoCards = false;
 
       // Update hand for current player
-      updateObject.player = game.players[dynamicKey];
-      privateMessage(currentWs, updateObject);
-      clearUpdateObject();
+      gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
+      privateMessage(currentWs, gameRoom.getUpdateObject());
+      gameRoom.clearUpdateObject();
       // Also send to the victim so they see their card disappear!
-      updateObject.player = victim;
+      gameRoom.setUpdateObjectPlayer(victim);
+
       const victimWs = players.get(victimArr[0]);
-      privateMessage(victimWs, updateObject);
-      clearUpdateObject();
+      privateMessage(victimWs, gameRoom.getUpdateObject());
+      gameRoom.clearUpdateObject();
 
       // Tell all clients
-      broadcastRoom({
+      broadcastRoom(players, {
         type: 'announcement',
         msg: `${game.players[dynamicKey].name} stole a card from ${victim.name}!!`,
       });

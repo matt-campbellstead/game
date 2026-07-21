@@ -1,7 +1,7 @@
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 const { getInput } = require('../utils/getInput');
 
-const defuseBombFunction = function (gameRoom, data, msg) {
+const defuseBombFunction = function (gameRoom, data, msg, ws) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
@@ -17,13 +17,13 @@ const defuseBombFunction = function (gameRoom, data, msg) {
   });
 
   // Tel all clients - 'type' has to be different so as not to activate the UI for all players
-  broadcastRoom({
+  broadcastRoom(players, {
     type: 'announcement',
     msg: data.msg,
   });
 
   // await input from client for the data to call game.reInsertBomb()
-  getInput(msg, 'bombInput')
+  getInput(msg, 'bombInput', ws)
     .then((data) => {
       console.log('---- bomb input data:', data);
       if (!data)
@@ -51,7 +51,7 @@ const defuseBombFunction = function (gameRoom, data, msg) {
       });
 
       // Tell all clients
-      broadcastRoom({
+      broadcastRoom(players, {
         type: 'announcement',
         msg: announcementMsg,
       });

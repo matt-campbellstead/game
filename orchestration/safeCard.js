@@ -17,12 +17,12 @@ const safeCardFunction = function (gameRoom, data) {
   });
 
   // Tell all clients
-  broadcastRoom({
+  broadcastRoom(players, {
     type: 'announcement',
     msg: announcementMsg,
   });
 
-  broadcastRoom({
+  broadcastRoom(players, {
     type: 'gameviewUpdate',
     data: game.stack.filter(
       (el) => !(el.setStatus === true) && !(el.discard === true),

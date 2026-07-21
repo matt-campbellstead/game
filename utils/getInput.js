@@ -1,4 +1,4 @@
-const getInput = (msg, msgData, targetWs = ws) => {
+const getInput = (msg, msgData, targetWs) => {
   return new Promise((resolve, reject) => {
     const handleMessage = (msg) => {
       try {

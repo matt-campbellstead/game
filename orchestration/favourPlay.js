@@ -13,7 +13,7 @@ const favourPlay = function (gameRoom, ws, playObj, msg) {
   let victimDynamicKey;
   let victimWs;
 
-  getInput(msg, 'favourInput')
+  getInput(msg, 'favourInput', ws)
     .then((data) => {
       if (!data) throw new Error('data is missing!');
       victimDynamicKey = `player${data}`;
@@ -51,7 +51,7 @@ const favourPlay = function (gameRoom, ws, playObj, msg) {
       gameRoom.clearUpdateObject();
 
       // Tell all clients
-      broadcastRoom({
+      broadcastRoom(players, {
         type: 'announcement',
         msg: `${game.players[dynamicKey].name} rubbed peanut butter on their belly and made some new friends. (Got a card from ${victim.name})`,
       });
