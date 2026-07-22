@@ -29,6 +29,11 @@ const safeCardFunction = function (gameRoom, data) {
     ),
   });
 
+  broadcastRoom(players, {
+    type: 'playersHandsList',
+    data: game.players, //Object.values(this.game.players).map((player) => player.hand),
+  });
+
   // Tell individual client - current player
   gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
   gameRoom.setUpdateObjectMsg(data.msg);

@@ -17,14 +17,19 @@ const playerOutFunction = function (gameRoom, data) {
       broadcastRoom(players, {
         type: 'announcement',
         msg: turnPassMsg.msg,
+        data: game.players,
+      });
+
+      broadcastRoom(players, {
+        type: 'playersHandsList',
+        data: game.players, //Object.values(this.game.players).map((player) => player.hand),
       });
 
       const winningClientWs = [...players.keys()].filter(
         (el) => el.includes(turnPassMsg.data[0]), // E.g. 'player1'
       );
 
-      const winner = players.get(winningClientWs);
-      console.log('winner in Players map: ', winner);
+      const winner = players.get(winningClientWs[0]);
 
       privateMessage(winner, turnPassMsg);
     } else {
@@ -43,6 +48,10 @@ const playerOutFunction = function (gameRoom, data) {
         ),
       });
       broadcastRoom(players, { type: 'announcement', msg: turnPassMsg });
+      broadcastRoom(players, {
+        type: 'playersHandsList',
+        data: game.players, //Object.values(this.game.players).map((player) => player.hand),
+      });
     }
   }, 6000);
 

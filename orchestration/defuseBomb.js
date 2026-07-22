@@ -7,7 +7,6 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
   let dynamicKey = `player${game.state}`;
   let currentWs = [...players.values()][game.state - 1];
 
-  console.log('-------- dynamicKey is:', dynamicKey);
   const bombCard = data.card;
 
   // Tell current player
@@ -25,7 +24,6 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
   // await input from client for the data to call game.reInsertBomb()
   getInput(msg, 'bombInput', ws)
     .then((data) => {
-      console.log('---- bomb input data:', data);
       if (!data)
         throw new Error('no exploding kitten data received from getInput()!');
 
@@ -44,7 +42,6 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
       let nextPlayerWs = [...players.keys()].filter((el) =>
         el.includes(`player${game.state}`),
       );
-      console.log('- next player is:', nextPlayerWs);
 
       privateMessage(players.get(nextPlayerWs[0]), {
         type: 'startTurn',
@@ -54,6 +51,10 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
       broadcastRoom(players, {
         type: 'announcement',
         msg: announcementMsg,
+      });
+      broadcastRoom(players, {
+        type: 'playersHandsList',
+        data: game.players, //Object.values(this.game.players).map((player) => player.hand),
       });
     })
     .catch((err) => console.log('Bomb input failed:', err));
