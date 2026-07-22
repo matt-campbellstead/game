@@ -37,18 +37,49 @@ ws.onopen = () => {
 
 ws.onerror = (err) => console.error('Websocket error:', err);
 
-ws.onclose = () => {
+ws.onclose = (event) => {
   document.querySelector('.eventsview').classList.add('hidden');
   document.getElementById('gameview').classList.add('hidden');
   document.getElementById('gameplay').classList.add('hidden');
 
-  const displayError = Store.errorHtml
-    .replace('%ERRHEADING%', 'Something went wrong :(')
-    .replace('%ERRMESSAGE%', 'Please come back again later.');
+  let displayErrorHeading;
+  let displayErrorMsg;
+
+  if (event.code === 1008) {
+    displayErrorHeading = Store.errorHeadingHtml.replace(
+      '%ERRHEADING%',
+      'Connection limit exceeded',
+    );
+    displayErrorMsg = Store.errorMsgHtml.replace(
+      '%ERRMESSAGE%',
+      'You can only have one connection to this URL.',
+    );
+  } else if (event.code === 1001) {
+    displayErrorHeading = Store.errorHeadingHtml.replace(
+      '%ERRHEADING%',
+      'Server shutting down',
+    );
+    displayErrorMsg = Store.errorMsgHtml.replace(
+      '%ERRMESSAGE%',
+      'The server will be up and running again shortly.',
+    );
+  } else {
+    displayErrorHeading = Store.errorHeadingHtml.replace(
+      '%ERRHEADING%',
+      'Something went wrong :(',
+    );
+    displayErrorMsg = Store.errorMsgHtml.replace(
+      '%ERRMESSAGE%',
+      'Please come back again later.',
+    );
+  }
 
   document
     .querySelector('.title-box')
-    .insertAdjacentHTML('afterend', displayError);
+    .insertAdjacentHTML('afterend', displayErrorHeading);
+  document
+    .querySelector('.error--heading')
+    .insertAdjacentHTML('afterend', displayErrorMsg);
 
   console.log('Websocket disconnected.');
 };
@@ -79,6 +110,26 @@ ws.onmessage = (event) => {
 
   const displayEndUi = (msgType, alertType, text) => {
     if (message.type === msgType) {
+      if (msgType === 'winner') {
+        document
+          .querySelectorAll('.player-list-name')
+          .forEach((el) => (el.textContent = ''));
+        Object.values(message.data).forEach((player) => {
+          if (!player.alive)
+            Store.gameplay.playerList.insertAdjacentHTML(
+              'afterbegin',
+              `<li class="player-list-name">player${player.playerId}: ${player.name}☠️</li>`,
+            );
+          else if (player.alive)
+            Store.gameplay.playerList.insertAdjacentHTML(
+              'afterbegin',
+              `<li class="player-list-name">player${player.playerId}: ${player.name}🏆</li>`,
+            );
+
+          document.querySelector('.player-list-name').style.color =
+            Store.colourArr[player.playerId - 1];
+        });
+      }
       Store.showAlert(alertType, message.msg);
       // hide gameplay UI
       Store.gameplay.gameplayBox.classList.add('hidden');
@@ -105,7 +156,6 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'init') {
-    console.log(message);
     playerId = message.player.playerId;
     Store.lobby.lobbyTitle.classList.add('hidden');
     Store.lobby.loadingText.classList.add('hidden');
@@ -146,12 +196,26 @@ ws.onmessage = (event) => {
     }, 5000);
   }
 
-  if (message.type === 'playersList') {
+  if (message.type === 'playersHandsList') {
+    // first clear it
+    document
+      .querySelectorAll('.player-list-name')
+      .forEach((el) => (el.textContent = ''));
+
+    // then insert HTML
     Object.values(message.data).forEach((player) => {
-      Store.gameplay.playerList.insertAdjacentHTML(
-        'afterbegin',
-        `<li class="player-list-name">player${player.playerId}: ${player.name}</li>`,
-      );
+      const cardIconsString = Store.displayCardIcons(player.hand.length);
+      if (!player.alive)
+        Store.gameplay.playerList.insertAdjacentHTML(
+          'afterbegin',
+          `<li class="player-list-name">player${player.playerId}: ${player.name}☠️</li>`,
+        );
+      else
+        Store.gameplay.playerList.insertAdjacentHTML(
+          'afterbegin',
+          `<li class="player-list-name">player${player.playerId}: ${player.name}${cardIconsString.padStart(30)}(x${player.hand.length})</li>`,
+        );
+
       document.querySelector('.player-list-name').style.color =
         Store.colourArr[player.playerId - 1];
     });
@@ -354,10 +418,12 @@ Store.lobby.lobbyForm.addEventListener('submit', function (e) {
     return;
   }
 
+  const validatedName = name.replace(/[^a-z0-9]/gi, '');
+
   ws.send(
     JSON.stringify({
       type: 'name',
-      playerName: name,
+      playerName: validatedName,
     }),
   );
 
@@ -416,10 +482,6 @@ document.getElementById('btn3').addEventListener('click', () => {
   ws.send(JSON.stringify({ type: 'playTwoCardsIsOn' }));
 });
 
-document.getElementById('btn4').addEventListener('click', () => {
-  ws.send(JSON.stringify({ type: 'displayData' }));
-});
-
 document.getElementById('bomb-form').addEventListener('submit', function (e) {
   e.preventDefault();
   let bombPositionInput = document.getElementById('bomb-input').value;
@@ -436,7 +498,7 @@ document.getElementById('bomb-form').addEventListener('submit', function (e) {
 });
 
 document.getElementById('steal-btn1').addEventListener('click', () => {
-  const whichPlayer = document.getElementById('steal-input1').value;
+  const whichPlayer = Number(document.getElementById('steal-input1').value);
   if (whichPlayer < 1 || whichPlayer > 5) {
     Store.showAlert(
       'error',
@@ -444,6 +506,7 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
     );
     return;
   }
+
   if (whichPlayer === playerId) {
     Store.showAlert('error', 'You cannot steal from yourself!');
     return;
@@ -458,7 +521,8 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
 });
 
 document.getElementById('steal-btn2').addEventListener('click', () => {
-  const whichCard = document.getElementById('steal-input2').value;
+  const whichCard = Number(document.getElementById('steal-input2').value);
+
   if (whichCard < 1 || whichCard > 8) {
     Store.showAlert(
       'error',
@@ -480,7 +544,8 @@ document.getElementById('steal-btn2').addEventListener('click', () => {
 });
 
 document.getElementById('favour-btn').addEventListener('click', () => {
-  const whichPlayer = document.getElementById('favour-input').value;
+  const whichPlayer = Number(document.getElementById('favour-input').value);
+
   if (whichPlayer < 1 || whichPlayer > 5) {
     Store.showAlert(
       'error',

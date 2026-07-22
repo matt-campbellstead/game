@@ -47,7 +47,7 @@ initFunction = function (game, clients) {
   });
 
   broadcastRoom(clients, {
-    type: 'playersList',
+    type: 'playersHandsList',
     data: game.players,
   });
 

@@ -1,7 +1,7 @@
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const { createServer } = require('http');
-//process.loadEnvFile('./config.env');
+process.loadEnvFile('./config.env');
 const crypto = require('crypto');
 const setHeaders = require('./utils/setHeaders');
 
@@ -20,17 +20,29 @@ const server = createServer(app);
 const wss = new WebSocketServer({ server });
 const matchMaker = new MatchMaker();
 
-if (GameRoom.count === 101) {
+if (GameRoom.count === 100) {
   console.log('100 instances of GameRoom have been reached!');
-  process.on('SIGTERM', () => {
-    wss.clients.forEach((client) => client.close(1001, 'Server shutting down'));
-    server.close();
-  });
-  // Restart?
+  console.log(matchMaker.gameRooms);
+  wss.off('connection', () => console.log('Connection listener switched off.'));
 }
 
+const connectionCounts = new Map();
+
 wss.on('connection', (ws, req) => {
-  // TO DO: server-side rate limiting
+  // ---- server-side rate limiting
+  const ip = req.socket.remoteAddress;
+  const count = connectionCounts.get(ip) || 0;
+
+  if (process.env.NODE_ENV === 'production') {
+    if (count >= 1) {
+      ws.close(1008, 'Connection limit exceeded');
+      return;
+    }
+  }
+
+  connectionCounts.set(ip, count + 1);
+  // ----
+
   console.log('client connected from', req.socket.remoteAddress);
 
   matchMaker.clientCounter++;
@@ -114,5 +126,10 @@ wss.on('connection', (ws, req) => {
 });
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+process.on('SIGTERM', () => {
+  wss.clients.forEach((client) => client.close(1001, 'Server shutting down'));
+  server.close();
+});
 
 server.listen(3000, () => console.log('Server listening on: 3000'));

@@ -5,3 +5,4 @@
 /.prettierrc
 /public/assets
 /public/.DS_Store
+/tests

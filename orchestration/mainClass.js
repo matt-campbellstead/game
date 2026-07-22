@@ -107,12 +107,14 @@ class GameRoom {
         type: 'playCard',
         msg: playObj.msg,
       });
+
+      broadcastRoom(this.players, {
+        type: 'playersHandsList',
+        data: this.game.players, //Object.values(this.game.players).map((player) => player.hand),
+      });
     }
 
     if (message.type === 'pickUp') {
-      let dynamicKey = `player${this.game.state}`;
-      let currentWs = [...this.players.values()][this.game.state - 1];
-
       this.game.pickUp().then((data) => {
         if (data.type === 'playerOut') {
           playerOutFunction(this, data);
@@ -124,6 +126,13 @@ class GameRoom {
           safeCardFunction(this, data);
         }
       });
+    }
+
+    if (message.type === 'playTwoCardsIsOn') {
+      let dynamicKey = `player${this.game.state}`;
+
+      // Initialise current player's config setting
+      this.game.players[dynamicKey].twoCards = true;
     }
 
     if (message.type === 'displayData') {
@@ -139,12 +148,6 @@ class GameRoom {
         stack: this.game.stack,
         drawPile,
       });
-    }
-    if (message.type === 'playTwoCardsIsOn') {
-      let dynamicKey = `player${this.game.state}`;
-
-      // Initialise current player's config setting
-      this.game.players[dynamicKey].twoCards = true;
     }
   }
 }
