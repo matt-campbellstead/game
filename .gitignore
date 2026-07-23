@@ -6,3 +6,10 @@
 /public/assets
 /public/.DS_Store
 /tests
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
