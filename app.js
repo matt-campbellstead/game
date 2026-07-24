@@ -9,6 +9,7 @@ const GameRoom = require('./orchestration/mainClass');
 const MatchMaker = require('./matchMakerClass');
 const { initFunction } = require('./orchestration/initialise');
 const { broadcastRoom, broadcastAll } = require('./utils/messaging');
+const { EventEmitter } = require('stream');
 
 const app = express();
 
@@ -20,15 +21,21 @@ const server = createServer(app);
 const wss = new WebSocketServer({ server });
 const matchMaker = new MatchMaker();
 
-if (GameRoom.count === 100) {
-  console.log('100 instances of GameRoom have been reached!');
-  console.log(matchMaker.gameRooms);
-  wss.off('connection', () => console.log('Connection listener switched off.'));
-}
-
 const connectionCounts = new Map();
+const gameRoomsLimit = new EventEmitter();
+let isAcceptingConnections = true;
 
 wss.on('connection', (ws, req) => {
+  if (!isAcceptingConnections) {
+    ws.close(1008, 'The server is full. Please come back later');
+    return;
+  }
+  // ---- connection limit event trigger
+  if (GameRoom.count === 100) {
+    console.log('100 instances of GameRoom have been reached!');
+    console.log(matchMaker.gameRooms);
+    gameRoomsLimit.emit('connectionLimit');
+  }
   // ---- server-side rate limiting
   const ip = req.socket.remoteAddress;
   const count = connectionCounts.get(ip) || 0;
@@ -126,6 +133,13 @@ wss.on('connection', (ws, req) => {
 });
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+gameRoomsLimit.on('connectionLimit', () => {
+  isAcceptingConnections = false;
+  console.log(
+    'Connections limit reached. No new connections will be accepted!',
+  );
+});
 
 process.on('SIGTERM', () => {
   wss.clients.forEach((client) => client.close(1001, 'Server shutting down'));

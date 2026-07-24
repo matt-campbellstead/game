@@ -28,7 +28,9 @@ const nopeInputGetter = () => {
 
 let playerId;
 
-const ws = new WebSocket('ws://localhost:3000');
+const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const host = window.location.host;
+const ws = new WebSocket(`${protocol}//${host}`);
 
 ws.onopen = () => {
   console.log('Connected');
@@ -48,11 +50,11 @@ ws.onclose = (event) => {
   if (event.code === 1008) {
     displayErrorHeading = Store.errorHeadingHtml.replace(
       '%ERRHEADING%',
-      'Connection limit exceeded',
+      'Server is closed',
     );
     displayErrorMsg = Store.errorMsgHtml.replace(
       '%ERRMESSAGE%',
-      'You can only have one connection to this URL.',
+      'Please try again later.',
     );
   } else if (event.code === 1001) {
     displayErrorHeading = Store.errorHeadingHtml.replace(

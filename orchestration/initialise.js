@@ -16,7 +16,7 @@ const {
 
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 
-initFunction = function (game, clients) {
+const initFunction = function (game, clients) {
   game.registerCard(BeardCat, 'Beard Cat', 4);
   game.registerCard(CatterMelon, 'Cattermelon', 4);
   game.registerCard(TacoCat, 'Taco Cat', 4);
