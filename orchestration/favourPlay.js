@@ -1,5 +1,6 @@
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 const { getInput } = require('../utils/getInput');
+const logger = require('../utils/logger');
 
 const favourPlay = function (gameRoom, ws, playObj, msg) {
   const game = gameRoom.game;
@@ -56,7 +57,7 @@ const favourPlay = function (gameRoom, ws, playObj, msg) {
         msg: `${game.players[dynamicKey].name} rubbed peanut butter on their belly and made some new friends. (Got a card from ${victim.name})`,
       });
     })
-    .catch((err) => console.log(err));
+    .catch((err) => logger.error(err));
 };
 
 module.exports = { favourPlay };

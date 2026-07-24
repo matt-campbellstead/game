@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { getInput } = require('../utils/getInput');
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 
@@ -52,7 +53,7 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
         msg: `${game.players[dynamicKey].name} stole a card from ${victim.name}!!`,
       });
     })
-    .catch((err) => console.log('error getting input:', err));
+    .catch((err) => logger.error(`error getting input (twoCards): ${err}`));
 };
 
 module.exports = { twoCardsPlay };

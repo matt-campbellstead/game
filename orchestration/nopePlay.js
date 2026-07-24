@@ -93,9 +93,7 @@ const nopePlay = async function (gameRoom, ws, card, msg) {
 
       return true;
     }
-  } catch (err) {
-    console.log(err.message);
-  }
+  } catch (err) {}
 
   // Send update to nopePlayers which will force their UIs to 'hidden'
   nopePlayerWsAll.forEach((ws) => privateMessage(ws, { type: 'nopeClear' }));

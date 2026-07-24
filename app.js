@@ -1,8 +1,9 @@
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const { createServer } = require('http');
-process.loadEnvFile('./config.env');
+//process.loadEnvFile('./config.env');
 const crypto = require('crypto');
+const logger = require('./utils/logger');
 const setHeaders = require('./utils/setHeaders');
 
 const GameRoom = require('./orchestration/mainClass');
@@ -32,8 +33,8 @@ wss.on('connection', (ws, req) => {
   }
   // ---- connection limit event trigger
   if (GameRoom.count === 100) {
-    console.log('100 instances of GameRoom have been reached!');
-    console.log(matchMaker.gameRooms);
+    logger.info('100 instances of GameRoom have been reached!');
+    logger.info(`${[...matchMaker.gameRooms]}`);
     gameRoomsLimit.emit('connectionLimit');
   }
   // ---- server-side rate limiting
@@ -50,7 +51,7 @@ wss.on('connection', (ws, req) => {
   connectionCounts.set(ip, count + 1);
   // ----
 
-  console.log('client connected from', req.socket.remoteAddress);
+  logger.info(`client connected from ${req.socket.remoteAddress}`);
 
   matchMaker.clientCounter++;
   let clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
@@ -65,7 +66,7 @@ wss.on('connection', (ws, req) => {
     currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
     clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
     currentGameRoom.setPlayer(clientId, ws);
-    console.log(matchMaker.gameRooms);
+    logger.info(`${[...matchMaker.gameRooms]}`);
   }
 
   ws.on('message', async (msg) => {
@@ -93,7 +94,7 @@ wss.on('connection', (ws, req) => {
     try {
       currentMessageRoom.runGame(ws, wss, msg);
     } catch (err) {
-      console.error('Error running the game!', err);
+      logger.error(`Error running the game! ${err}`);
     }
   });
 
@@ -123,10 +124,10 @@ wss.on('connection', (ws, req) => {
         msg: `${currentMessageRoom.game.players[playerOut[0].split('-')[0]] ? currentMessageRoom.game.players[playerOut[0].split('-')[0]].name : playerOut[0].split('-')[0]} has left the game`,
       });
 
-      console.log('client disconnected:', clientId);
+      logger.info(`client disconnected: ${clientId}`);
 
       currentMessageRoom.players.delete(playerOut[0]);
-    } else console.log('client disconnected', clientId);
+    } else logger.info(`client disconnected: ${clientId}`);
 
     // TO DO: logic to check if GameRoom.players is an empty map, if yes, delete it from game room Map
   });
@@ -136,7 +137,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 gameRoomsLimit.on('connectionLimit', () => {
   isAcceptingConnections = false;
-  console.log(
+  logger.info(
     'Connections limit reached. No new connections will be accepted!',
   );
 });
@@ -146,4 +147,4 @@ process.on('SIGTERM', () => {
   server.close();
 });
 
-server.listen(3000, () => console.log('Server listening on: 3000'));
+server.listen(3000, () => logger.info('Server listening on: 3000'));

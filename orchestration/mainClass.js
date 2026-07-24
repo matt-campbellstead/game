@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { nopePlay } = require('./nopePlay');
 const { skipPlay } = require('./skipPlay');
 const { twoCardsPlay } = require('./twoCards');
@@ -31,7 +32,7 @@ class GameRoom {
 
   registerPlayers(message) {
     if (message.type !== 'name')
-      return console.log(
+      return logger.error(
         'error processing message for player registration: registerPlayers()',
       );
     this.game.registerPlayer(message.playerName);
@@ -56,9 +57,6 @@ class GameRoom {
 
   async runGame(ws, wss, msg) {
     const message = JSON.parse(msg);
-    console.log('The parsed message is: ', message);
-    //Call to nope
-    // Get Input
 
     if (message.type === 'playCard') {
       const card = message.msg;
@@ -72,7 +70,6 @@ class GameRoom {
 
       let dynamicKey = `player${this.game.state}`;
       let currentWs = [...this.players.values()][this.game.state - 1];
-      console.log(`dynamicKey is ${dynamicKey}`);
 
       this.#updateObject.player = this.game.players[dynamicKey];
 

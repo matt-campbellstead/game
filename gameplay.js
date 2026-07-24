@@ -148,7 +148,7 @@ class GamePlay {
 
   turnPass() {
     const numberOfPlayers = Object.keys(this.players).length;
-    console.log('this.players length from turnPass()', numberOfPlayers);
+
     if (this.state < numberOfPlayers) {
       this.state++;
     } else if (this.state >= numberOfPlayers) {

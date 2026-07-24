@@ -1,5 +1,6 @@
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 const { getInput } = require('../utils/getInput');
+const logger = require('../utils/logger');
 
 const defuseBombFunction = function (gameRoom, data, msg, ws) {
   const game = gameRoom.game;
@@ -57,7 +58,7 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
         data: game.players, //Object.values(this.game.players).map((player) => player.hand),
       });
     })
-    .catch((err) => console.log('Bomb input failed:', err));
+    .catch((err) => logger.error(`Bomb input failed (defuseBomb): ${err}`));
 
   return;
 };

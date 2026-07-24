@@ -7,10 +7,6 @@ const attachCardListeners = () => {
     el.addEventListener('click', function () {
       inputString =
         inputString === null ? this.children[0].children[1].textContent : null;
-      console.log(
-        'this is the value of inputString in the event listener:',
-        inputString,
-      );
     });
   });
 };
@@ -95,10 +91,7 @@ ws.onmessage = (event) => {
   const message = JSON.parse(event.data);
 
   const receiveMsg = (msgType) => {
-    if (message.type === msgType) {
-      console.log(message.msg);
-      Store.showAlert('success', message.msg);
-    }
+    if (message.type === msgType) Store.showAlert('success', message.msg);
   };
 
   const displayUi = (msgType, el, type) => {
@@ -223,10 +216,7 @@ ws.onmessage = (event) => {
     });
   }
 
-  if (message.type === 'startTurn') {
-    console.log('✅ start turn message from server');
-    Store.toggleButtons(false);
-  }
+  if (message.type === 'startTurn') Store.toggleButtons(false);
 
   if (message.type === 'updateHand') {
     // console.log(message.msg);
@@ -246,7 +236,6 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'defuseBomb') {
-    console.log(message.msg);
     Store.showAlert('success', message.msg);
 
     //Display UI to reinsert the exploding kitten into the draw pile
@@ -269,7 +258,6 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'endTurn' && message.mode === 'attack/skip') {
-    console.log(message);
     Store.toggleButtons();
   }
 
@@ -313,7 +301,9 @@ ws.onmessage = (event) => {
           (document.querySelector('.countdown-text.nope-text').textContent =
             '2...'),
       )
-      .catch((err) => console.log('countdown function error:', err));
+      .catch((err) =>
+        ws.send(JSON.stringify('countdown function error:', err)),
+      );
 
     nopeInputGetter()
       .then(() => {
@@ -330,7 +320,7 @@ ws.onmessage = (event) => {
         );
       })
       .catch((err) => {
-        console.log('Nope function error:', err);
+        ws.send(JSON.stringify('Nope function error:', err));
       })
       .finally(() => {
         document.getElementById('nopeBox').classList.add('hidden');
@@ -360,7 +350,7 @@ ws.onmessage = (event) => {
         () =>
           (document.querySelector('.countdown-text.play').textContent = '2...'),
       )
-      .catch((err) => console.log('countdown function error:', err))
+      .catch((err) => ws.send(JSON.stringify('countdown function error:', err)))
       .finally(() => {
         // Reset the element and hide it
         document.querySelector('.countdown-text.play').textContent = '6...';
@@ -571,7 +561,7 @@ document.getElementById('favour-btn').addEventListener('click', () => {
 
 document.getElementById('favour-btn2').addEventListener('click', () => {
   const whichCard = document.getElementById('favour-input2').value;
-  console.log(whichCard);
+
   ws.send(
     JSON.stringify({
       type: 'favourVictimInput',
