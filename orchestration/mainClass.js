@@ -26,6 +26,10 @@ class GameRoom {
     this.players = new Map();
   }
 
+  printToConsole() {
+    //[...this.players].forEach(player => console.log(`${}`));
+  }
+
   setPlayer(playerKey, playerValue) {
     this.players.set(playerKey, playerValue);
   }

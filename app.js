@@ -33,7 +33,22 @@ const connectionCounts = new Map();
 const gameRoomsLimit = new EventEmitter();
 let isAcceptingConnections = true;
 
+const interval = setInterval(() => {
+  wss.clients.forEach((ws, i) => {
+    if (!ws.isAlive) {
+      console.log(
+        `Zombie connection: wss clients at index ${i}: connection terminated`,
+      );
+      return ws.terminate();
+    }
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, 30000);
+
 wss.on('connection', (ws, req) => {
+  ws.isAlive = true;
+
   if (!isAcceptingConnections) {
     ws.close(1008, 'The server is full. Please come back later');
     return;
@@ -73,8 +88,12 @@ wss.on('connection', (ws, req) => {
     currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
     clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
     currentGameRoom.setPlayer(clientId, ws);
-    console.log(`${[...matchMaker.gameRooms]}`);
+    logger.info(`${[...matchMaker.gameRooms]}`);
   }
+
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
 
   ws.on('message', async (msg) => {
     const message = JSON.parse(msg);
@@ -101,7 +120,7 @@ wss.on('connection', (ws, req) => {
     try {
       currentMessageRoom.runGame(ws, wss, msg);
     } catch (err) {
-      logger.error(`Error running the game! ${err}`);
+      console.error(`Error running the game! ${err}`);
     }
   });
 
