@@ -56,7 +56,6 @@ wss.on('connection', (ws, req) => {
   // ---- connection limit event trigger
   if (GameRoom.count === 100) {
     console.log('100 instances of GameRoom have been reached!');
-    console.log(`${[...matchMaker.gameRooms]}`);
     gameRoomsLimit.emit('connectionLimit');
   }
   // ---- server-side rate limiting
@@ -88,7 +87,7 @@ wss.on('connection', (ws, req) => {
     currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
     clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
     currentGameRoom.setPlayer(clientId, ws);
-    logger.info(`${[...matchMaker.gameRooms]}`);
+    [...matchMaker.gameRooms].forEach((map) => map[1].printToConsole());
   }
 
   ws.on('pong', () => {
@@ -153,7 +152,8 @@ wss.on('connection', (ws, req) => {
       console.log(`client disconnected: ${clientId}`);
 
       currentMessageRoom.players.delete(playerOut[0]);
-    } else console.log(`client disconnected: ${clientId}`);
+    } else
+      console.log(`client disconnected: ${clientId} (inside else statement)`);
 
     // TO DO: logic to check if GameRoom.players is an empty map, if yes, delete it from game room Map
   });
@@ -171,6 +171,7 @@ gameRoomsLimit.on('connectionLimit', () => {
 process.on('SIGTERM', () => {
   wss.clients.forEach((client) => client.close(1001, 'Server shutting down'));
   server.close();
+  process.exit(0);
 });
 
 server.listen(port, () => console.log(`Server listening at port: ${port}`));

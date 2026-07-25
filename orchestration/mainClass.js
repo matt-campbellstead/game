@@ -27,7 +27,32 @@ class GameRoom {
   }
 
   printToConsole() {
-    //[...this.players].forEach(player => console.log(`${}`));
+    let str;
+    console.log(`Displaying ${this.id}...`);
+
+    str = 'game players:';
+    console.log(str.padStart(str.length + 5));
+
+    const playersObject = this.game.players;
+    for (const [key, value] of Object.entries(playersObject)) {
+      const playerObject = Object.values(value);
+      str = `${key}: "${playerObject[1]}", ${playerObject[playerObject.length - 1]}`;
+      console.log(str.padStart(str.length + 10));
+    }
+
+    str = `game state: ${this.game.state}`;
+    console.log(str.padStart(str.length + 5));
+
+    str = `game player count: ${this.game.playerCounter}`;
+    console.log(str.padStart(str.length + 5));
+
+    str = 'players(clients):';
+    console.log(str.padStart(str.length + 5));
+
+    [...this.players].forEach((el) => {
+      str = `${el[0]}`;
+      console.log(str.padStart(str.length + 10));
+    });
   }
 
   setPlayer(playerKey, playerValue) {
