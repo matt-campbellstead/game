@@ -192,6 +192,7 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'playersHandsList') {
+    Store.setPlayersData(message.data);
     // first clear it
     document
       .querySelectorAll('.player-list-name')
@@ -368,7 +369,7 @@ ws.onmessage = (event) => {
 
   displayUi('twoCards', 'stealBox1', 'show');
 
-  displayUi('twoCards', 'stealBox2', 'show');
+  //displayUi('twoCards', 'stealBox2', 'show');
 
   displayUi('favour', 'favourBox', 'show');
 
@@ -477,6 +478,24 @@ document.getElementById('btn3').addEventListener('click', () => {
 document.getElementById('bomb-form').addEventListener('submit', function (e) {
   e.preventDefault();
   let bombPositionInput = document.getElementById('bomb-input').value;
+
+  let drawpileString = document.querySelector('.cardstack-count').textContent;
+  drawpileString = drawpileString.split(' ')[0];
+  const sizeOfDrawpile = Number(drawpileString);
+
+  if (bombPositionInput === null) {
+    Store.showAlert(
+      'error',
+      'You have not selected a drawpile position! Please try again.',
+    );
+    return;
+  }
+
+  if (bombPositionInput <= 0 || bombPositionInput > sizeOfDrawpile) {
+    Store.showAlert('error', 'Invalid position number. Please try again.');
+    return;
+  }
+
   ws.send(
     JSON.stringify({
       type: 'bombInput',
@@ -491,6 +510,22 @@ document.getElementById('bomb-form').addEventListener('submit', function (e) {
 
 document.getElementById('steal-btn1').addEventListener('click', () => {
   const whichPlayer = Number(document.getElementById('steal-input1').value);
+  let whichPlayerHandLength;
+
+  const currentPlayersData = Store.getPlayersData();
+  Object.keys(currentPlayersData).forEach((player) => {
+    if (player === `player${whichPlayer}`)
+      whichPlayerHandLength = currentPlayersData[player].hand.length;
+  });
+
+  if (whichPlayerHandLength === 0) {
+    Store.showAlert(
+      'error',
+      'That player has no cards to steal! Choose another player.',
+    );
+    return;
+  }
+
   if (whichPlayer < 1 || whichPlayer > 5) {
     Store.showAlert(
       'error',
@@ -510,12 +545,23 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
       data: whichPlayer,
     }),
   );
+
+  document.getElementById('stealBox2').classList.remove('hidden');
+  document.getElementById('steal-btn1').disabled = true;
 });
 
 document.getElementById('steal-btn2').addEventListener('click', () => {
+  const whichPlayer = Number(document.getElementById('steal-input1').value);
   const whichCard = Number(document.getElementById('steal-input2').value);
+  let whichPlayerHandLength;
 
-  if (whichCard < 1 || whichCard > 8) {
+  const currentPlayersData = Store.getPlayersData();
+  Object.keys(currentPlayersData).forEach((player) => {
+    if (player === `player${whichPlayer}`)
+      whichPlayerHandLength = currentPlayersData[player].hand.length;
+  });
+
+  if (whichCard < 1 || whichCard > whichPlayerHandLength) {
     Store.showAlert(
       'error',
       "Invalid card number. Choose a number based on the player's hand",
@@ -526,17 +572,33 @@ document.getElementById('steal-btn2').addEventListener('click', () => {
   ws.send(
     JSON.stringify({
       type: 'stealInput2',
-      data: whichCard,
+      data: whichCard - 1,
     }),
   );
 
   document.getElementById('stealBox1').classList.add('hidden');
   document.getElementById('stealBox2').classList.add('hidden');
   document.getElementById('btn3').classList.remove('selected');
+  document.getElementById('steal-btn1').disabled = false;
 });
 
 document.getElementById('favour-btn').addEventListener('click', () => {
   const whichPlayer = Number(document.getElementById('favour-input').value);
+  let whichPlayerHandLength;
+
+  const currentPlayersData = Store.getPlayersData();
+  Object.keys(currentPlayersData).forEach((player) => {
+    if (player === `player${whichPlayer}`)
+      whichPlayerHandLength = currentPlayersData[player].hand.length;
+  });
+
+  if (whichPlayerHandLength === 0) {
+    Store.showAlert(
+      'error',
+      'That player has no cards to steal! Choose another player.',
+    );
+    return;
+  }
 
   if (whichPlayer < 1 || whichPlayer > 5) {
     Store.showAlert(
@@ -545,6 +607,7 @@ document.getElementById('favour-btn').addEventListener('click', () => {
     );
     return;
   }
+
   if (whichPlayer === playerId) {
     Store.showAlert('error', 'You cannot steal from yourself!');
     return;
@@ -562,10 +625,21 @@ document.getElementById('favour-btn').addEventListener('click', () => {
 document.getElementById('favour-btn2').addEventListener('click', () => {
   const whichCard = document.getElementById('favour-input2').value;
 
+  const currentPlayersData = Store.getPlayersData();
+  const dynamicKey = `player${playerId}`;
+
+  if (whichCard < 1 || whichCard > currentPlayersData[dynamicKey].hand.length) {
+    Store.showAlert(
+      'error',
+      'Invalid number. Choose a number that correlates to your current hand!',
+    );
+    return;
+  }
+
   ws.send(
     JSON.stringify({
       type: 'favourVictimInput',
-      data: whichCard,
+      data: whichCard - 1,
     }),
   );
 

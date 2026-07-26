@@ -304,6 +304,10 @@ class GamePlay {
     }
 
     if (cardName === 'Attack') {
+      if (currentPlayer.extraTurns === 1)
+        // In this case the current player is playing an Attack after being the
+        currentPlayer.extraTurns = 0; // -> victim of an Attack; this nullifies the effects of that previous Attack
+
       const numberOfPlayers = Object.keys(this.players).length;
 
       let dynamicKey = `player${

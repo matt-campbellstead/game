@@ -3,6 +3,6 @@
 /config.env
 /.DS_Store
 /.prettierrc
-
+/app-error.log
 /public/.DS_Store
 /tests

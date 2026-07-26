@@ -77,6 +77,16 @@ const displayCardIcons = (numberOfCards) => {
   return iconString;
 };
 
+let playersData = {};
+
+const setPlayersData = (data) => {
+  playersData = data;
+};
+
+const getPlayersData = () => {
+  return playersData;
+};
+
 export {
   hideAlert,
   showAlert,
@@ -92,4 +102,6 @@ export {
   errorHeadingHtml,
   errorMsgHtml,
   displayCardIcons,
+  setPlayersData,
+  getPlayersData,
 };

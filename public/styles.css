@@ -125,6 +125,7 @@ body {
   backface-visibility: hidden;
 }
 
+.btn:disabled,
 .btn.gameplay:disabled {
   opacity: 0.6;
   cursor: not-allowed;

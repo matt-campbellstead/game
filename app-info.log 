@@ -324,3 +324,4 @@
 2026-07-25T18:35:49.221Z[meeuw]info:      game player count: 0
 2026-07-25T18:35:49.221Z[meeuw]info: players(clients):
 2026-07-25T18:35:49.221Z[meeuw]info:      player1-b5e88cc4-835b-46ac-ad63-6c1167ddffb6
+2026-07-26T09:19:02.394Z[meeuw]error: error getting input (twoCards): Error: no data in getInput function!
