@@ -109,6 +109,7 @@ ws.onmessage = (event) => {
         document
           .querySelectorAll('.player-list-name')
           .forEach((el) => (el.textContent = ''));
+        /*
         Object.values(message.data).forEach((player) => {
           if (!player.alive)
             Store.gameplay.playerList.insertAdjacentHTML(
@@ -123,7 +124,7 @@ ws.onmessage = (event) => {
 
           document.querySelector('.player-list-name').style.color =
             Store.colourArr[player.playerId - 1];
-        });
+        }); */
       }
       Store.showAlert(alertType, message.msg);
       // hide gameplay UI
@@ -192,6 +193,11 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'playersHandsList') {
+    if (Object.keys(message.data).length === 0) {
+      document.querySelector('.players-list').classList.add('hidden');
+      return;
+    }
+
     Store.setPlayersData(message.data);
     // first clear it
     document
@@ -347,10 +353,14 @@ ws.onmessage = (event) => {
         document.querySelector('.countdown-text.play').textContent = '3...';
         return Store.wait(1);
       })
-      .then(
-        () =>
-          (document.querySelector('.countdown-text.play').textContent = '2...'),
-      )
+      .then(() => {
+        document.querySelector('.countdown-text.play').textContent = '2...';
+        return Store.wait(1);
+      })
+      .then(() => {
+        document.querySelector('.countdown-text.play').textContent = '1...';
+        Store.wait(1);
+      })
       .catch((err) => ws.send(JSON.stringify('countdown function error:', err)))
       .finally(() => {
         // Reset the element and hide it
