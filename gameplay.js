@@ -340,6 +340,7 @@ class GamePlay {
       return {
         type: 'attack',
         msg: `${currentPlayer.name} has awakened the bear-o-dactyl, forcing ${nextPlayer.name} to take two turns!😱`,
+        data: [currentPlayer, nextPlayer],
       };
     }
 

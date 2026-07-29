@@ -139,13 +139,19 @@ body {
   border-radius: 0.7rem;
 }
 
-.formBox {
+.formBox,
+#favourBox,
+#favourBox2,
+#nopeBox,
+#stealBox1,
+#stealBox2 {
   margin: 5rem auto;
+  padding: 1rem;
   width: max-content;
   border-radius: 0.7rem;
   background-color: rgb(100, 99, 99);
-  display: flex;
-  justify-content: center;
+  /* display: flex;
+  justify-content: center; */
 }
 
 #gameview {
@@ -159,6 +165,7 @@ body {
   grid-template-columns: 1fr 1fr;
   height: 250px;
   overflow: auto;
+  scrollbar-color: white black;
 }
 
 .cardstack {
@@ -241,6 +248,7 @@ body {
 .movestracker {
   height: 80px;
   overflow-y: scroll;
+  scrollbar-color: white black;
   opacity: 0;
   justify-content: center;
   list-style: none;
@@ -250,7 +258,7 @@ body {
   opacity: 0;
   display: flex;
   justify-content: center;
-  margin-bottom: 25px;
+  margin-bottom: 12.5px;
 }
 
 /* .player-name-display {
@@ -272,16 +280,10 @@ body {
 
 .cardsBox {
   display: grid;
-  /* grid-template-columns: repeat(autofit, minmax(4rem, 1fr)); */
-  /*grid-template-columns: 170px 170px;*/
   grid: repeat(1, 125px) / auto-flow 125px;
-  /*gap: 0.8rem;
-  align-items: start;*/
   font-size: 1rem;
   opacity: 0;
   transition: opacity 1s;
-  /* shape-outside: circle(50%);
-  clip-path: circle(75% at bottom center); */
 }
 
 #game-end-box {
@@ -290,7 +292,7 @@ body {
 }
 
 #game-end-title {
-  color: rgb(255, 74, 14);
+  color: rgb(219, 2, 25);
 }
 
 .handClass,
@@ -323,11 +325,15 @@ body {
   transform: translateY(-1px);
 }
 
-.handClass:hover,
 .btn:hover {
   -webkit-transform: translateY(-3px);
   transform: translateY(-3px);
-  background-color: rgb(255, 74, 14);
+  background-color: rgb(219, 2, 25);
+}
+
+.handClass:hover {
+  -webkit-transform: translate(-15x, -10px);
+  transform: translate(-15px, -10px);
 }
 
 .handClass:focus {
@@ -472,7 +478,7 @@ body {
   box-sizing: border-box;
   overflow: hidden;
   box-shadow: 0 20px 50px rgb(150, 44, 26);
-  border: 2px solid rgb(242, 75, 44);
+  border: 2px solid rgb(219, 2, 25);
   color: white;
   padding: 20px;
 }

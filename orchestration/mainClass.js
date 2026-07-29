@@ -122,7 +122,7 @@ class GameRoom {
       }
 
       if (playObj.type === 'attack') {
-        attackPlay(this, ws);
+        attackPlay(this, ws, playObj.data);
       }
 
       if (playObj.type === 'favour') {
