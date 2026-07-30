@@ -566,3 +566,14 @@ body {
     transform-origin: right;
   }
 }
+
+/* -------- Disclaimer ----------- */
+.legal-disclaimer {
+  padding: 1.7rem;
+  border: 2.5px solid whitesmoke;
+  font-size: 0.75rem;
+  color: whitesmoke;
+}
+a {
+  background-color: whitesmoke;
+}
