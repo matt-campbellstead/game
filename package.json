@@ -1,6 +1,6 @@
 {
   "name": "exploding-kittens-imitation",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A card game for 2-5 players made for online play using Javascript and  websockets",
   "license": "ISC",
   "author": "Matt Campbell-Stead",
