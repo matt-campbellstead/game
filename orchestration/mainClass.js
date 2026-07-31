@@ -1,4 +1,5 @@
 const logger = require('../utils/logger');
+const padAndPrintStr = require('../utils/padAndPrintStr');
 const { nopePlay } = require('./nopePlay');
 const { skipPlay } = require('./skipPlay');
 const { twoCardsPlay } = require('./twoCards');
@@ -27,31 +28,27 @@ class GameRoom {
   }
 
   printToConsole() {
-    let str;
     console.log(`Displaying ${this.id}...`);
 
-    str = 'game players:';
-    console.log(str.padStart(str.length + 5));
+    padAndPrintStr('game players:', 5);
 
     const playersObject = this.game.players;
     for (const [key, value] of Object.entries(playersObject)) {
       const playerObject = Object.values(value);
-      str = `${key}: "${playerObject[1]}", ${playerObject[playerObject.length - 1]}`;
-      console.log(str.padStart(str.length + 10));
+      padAndPrintStr(
+        `${key}: "${playerObject[1]}", ${playerObject[playerObject.length - 1]}`,
+        10,
+      );
     }
 
-    str = `game state: ${this.game.state}`;
-    console.log(str.padStart(str.length + 5));
+    padAndPrintStr(`game state: ${this.game.state}`, 5);
 
-    str = `game player count: ${this.game.playerCounter}`;
-    console.log(str.padStart(str.length + 5));
+    padAndPrintStr(`game player count: ${this.game.playerCounter}`, 5);
 
-    str = 'players(clients):';
-    console.log(str.padStart(str.length + 5));
+    padAndPrintStr('players(clients):', 5);
 
     [...this.players].forEach((el) => {
-      str = `${el[0]}`;
-      console.log(str.padStart(str.length + 10));
+      padAndPrintStr(`${el[0]}`, 10);
     });
   }
 
@@ -59,12 +56,13 @@ class GameRoom {
     this.players.set(playerKey, playerValue);
   }
 
-  registerPlayers(message) {
+  registerPlayers(message, currentPlayer) {
     if (message.type !== 'name')
-      return logger.error(
+      return console.error(
         'error processing message for player registration: registerPlayers()',
       );
-    this.game.registerPlayer(message.playerName);
+    const currentPlayerStr = currentPlayer.split('-')[0];
+    this.game.registerPlayer(message.playerName, currentPlayerStr);
   }
 
   setUpdateObjectPlayer(player) {

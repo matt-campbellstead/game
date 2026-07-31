@@ -57,7 +57,10 @@ const favourPlay = function (gameRoom, ws, playObj, msg) {
         msg: `${game.players[dynamicKey].name} rubbed peanut butter on their belly and made some new friends. (Got a card from ${victim.name})`,
       });
     })
-    .catch((err) => logger.error(err));
+    .catch((err) => {
+      logger.error(err);
+      console.error(err);
+    });
 };
 
 module.exports = { favourPlay };

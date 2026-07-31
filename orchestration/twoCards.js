@@ -53,7 +53,10 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
         msg: `${game.players[dynamicKey].name} stole a card from ${victim.name}!!`,
       });
     })
-    .catch((err) => logger.error(`error getting input (twoCards): ${err}`));
+    .catch((err) => {
+      logger.error(`error getting input (twoCards): ${err}`);
+      console.error(`error getting input (twoCards): ${err}`);
+    });
 };
 
 module.exports = { twoCardsPlay };

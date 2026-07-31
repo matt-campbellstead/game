@@ -14,7 +14,7 @@ const { EventEmitter } = require('stream');
 
 process.on('uncaughtException', (err) => {
   console.log('Uncaught exception! Shutting down...');
-  console.log(err.name, err.message);
+  console.error(err.name, err.message, err.stack);
   process.exit(1);
 });
 
@@ -110,7 +110,11 @@ wss.on('connection', (ws, req) => {
     if (message.type === 'name') {
       // Using the above logic, use the corresponding gameroom methods
       // i.e. gameRooms.get('gameRoom1').registerPlayers(message);
-      currentMessageRoom.registerPlayers(message);
+      let currentPlayer;
+      for (const [key, value] of [...currentMessageRoom.players.entries()]) {
+        if (value === ws) currentPlayer = key;
+      }
+      currentMessageRoom.registerPlayers(message, currentPlayer);
 
       if (Object.keys(currentMessageRoom.game.players).length === 5)
         initFunction(currentMessageRoom.game, currentMessageRoom.players);

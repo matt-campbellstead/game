@@ -28,8 +28,9 @@ class Card {
 
 class Player {
   static count = 0;
-  constructor(name) {
-    this.playerId = ++Player.count;
+  constructor(name, id) {
+    Player.count++;
+    this.playerId = id;
     this.name = name;
     this.hand = [];
     this.extraTurns = 0;
@@ -67,10 +68,10 @@ class GamePlay {
     }
   }
 
-  registerPlayer(name) {
+  registerPlayer(name, currentPlayer) {
     this.playerCounter++;
-    const dynamicKey = `player${this.playerCounter}`;
-    this.players[dynamicKey] = new Player(name);
+    const id = Number(currentPlayer.slice(-1));
+    this.players[currentPlayer] = new Player(name, id);
   }
 
   initDefuse(cardIndex) {

@@ -58,7 +58,10 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
         data: game.players, //Object.values(this.game.players).map((player) => player.hand),
       });
     })
-    .catch((err) => logger.error(`Bomb input failed (defuseBomb): ${err}`));
+    .catch((err) => {
+      logger.error(`Bomb input failed (defuseBomb): ${err}`);
+      console.error(`Bomb input failed (defuseBomb): ${err}`);
+    });
 
   return;
 };

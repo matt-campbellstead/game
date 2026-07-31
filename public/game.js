@@ -164,6 +164,7 @@ ws.onmessage = (event) => {
       Store.lobby.lobbyBox1.style.height = '0px';
       Store.lobby.lobbyBox2.style.height = '0px';
       Store.lobby.loadingTextReady.style.opacity = 0;
+      document.querySelector('.legal-disclaimer').classList.add('hidden');
       // show
       Store.gameplay.gameplayBox.classList.remove('hidden');
       Store.gameplay.gameviewBox.classList.remove('hidden');
@@ -197,7 +198,6 @@ ws.onmessage = (event) => {
       document.querySelector('.players-list').classList.add('hidden');
       return;
     }
-
     Store.setPlayersData(message.data);
     // first clear it
     document
@@ -461,6 +461,9 @@ document.getElementById('btn1').addEventListener('click', () => {
       msg: inputString,
     }),
   );
+
+  if (document.getElementById('btn3').classList.value.includes('selected'))
+    document.getElementById('btn3').classList.remove('selected');
   inputString = null;
   //game.turnPlay.call(game, playerInput);
 });
@@ -471,6 +474,8 @@ document.getElementById('btn2').addEventListener('click', () => {
       type: 'pickUp',
     }),
   );
+  if (document.getElementById('btn3').classList.value.includes('selected'))
+    document.getElementById('btn3').classList.remove('selected');
   Store.toggleButtons();
 });
 
@@ -521,10 +526,11 @@ document.getElementById('bomb-form').addEventListener('submit', function (e) {
 document.getElementById('steal-btn1').addEventListener('click', () => {
   const whichPlayer = Number(document.getElementById('steal-input1').value);
   let whichPlayerHandLength;
-
+  const dynamicKey = `player${whichPlayer}`;
   const currentPlayersData = Store.getPlayersData();
+
   Object.keys(currentPlayersData).forEach((player) => {
-    if (player === `player${whichPlayer}`)
+    if (player === dynamicKey)
       whichPlayerHandLength = currentPlayersData[player].hand.length;
   });
 
@@ -532,6 +538,14 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
     Store.showAlert(
       'error',
       'That player has no cards to steal! Choose another player.',
+    );
+    return;
+  }
+
+  if (currentPlayersData[dynamicKey].alive === false) {
+    Store.showAlert(
+      'error',
+      'That player is out! (RIP)... Choose another player.',
     );
     return;
   }
@@ -595,10 +609,11 @@ document.getElementById('steal-btn2').addEventListener('click', () => {
 document.getElementById('favour-btn').addEventListener('click', () => {
   const whichPlayer = Number(document.getElementById('favour-input').value);
   let whichPlayerHandLength;
-
+  const dynamicKey = `player${whichPlayer}`;
   const currentPlayersData = Store.getPlayersData();
+
   Object.keys(currentPlayersData).forEach((player) => {
-    if (player === `player${whichPlayer}`)
+    if (player === dynamicKey)
       whichPlayerHandLength = currentPlayersData[player].hand.length;
   });
 
@@ -606,6 +621,14 @@ document.getElementById('favour-btn').addEventListener('click', () => {
     Store.showAlert(
       'error',
       'That player has no cards to steal! Choose another player.',
+    );
+    return;
+  }
+
+  if (currentPlayersData[dynamicKey].alive === false) {
+    Store.showAlert(
+      'error',
+      'That player is out! (RIP)... Choose another player.',
     );
     return;
   }
