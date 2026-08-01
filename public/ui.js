@@ -1,0 +1,51 @@
+const title = document.querySelector('.title');
+// Gameplay UI
+const gameplay = {
+  playerName: document.querySelector('.player-name-display'),
+  playerList: document.querySelector('.players-list'),
+  gameplayBox: document.getElementById('gameplay'),
+  gameviewBox: document.getElementById('gameview'),
+  cardStack: document.querySelector('.cardstack'),
+  cardStackCount: document.querySelector('.cardstack-count'),
+  movesTracker: document.querySelector('.movestracker'),
+  mainButtons: document.querySelector('.button-box'),
+  cardsContainer: document.querySelector('.cards-container'),
+  cardsBox: document.querySelector('.cardsBox'),
+};
+
+// Lobby UI
+const lobby = {
+  lobbyBox1: document.querySelector('.lobby-box--1'),
+  lobbyBox2: document.querySelector('.lobby-box--2'),
+  lobbyTitle: document.querySelector('.lobby-title'),
+  lobbyHeading: document.querySelector('.lobby-heading'),
+  lobbyForm: document.getElementById('lobby-form'),
+  lobbyFormContainer: document.querySelector('.formBox'),
+  loadingText: document.querySelector('.loading-title'),
+  loadingTextReady: document.querySelector('.ready-title'),
+  loadingTextFull: document.querySelector('.game-full'),
+};
+
+// Events UI
+const events = {
+  bombBox: document.getElementById('bombBox'),
+  gameEndContainer: document.getElementById('game-end-box'),
+  gameEndTitle: document.getElementById('game-end-title'),
+};
+
+const colourArr = [
+  'rgb( 171, 32, 217)',
+  'rgb( 44, 194, 216)',
+  'rgb(52,229,181)',
+  'rgb(250,242,24)',
+  'rgb(245,52,179)',
+];
+
+const html = {
+  cardsMarkup:
+    "<div class='handClass' tabindex='0'><div class='%%CLASS%%'><img class='card-icon' src='%%IMG%%'><h3 class='card-title'>%%TITLE%%</h3></div></div>",
+  errorHeadingHtml: "<div class='error--heading'><h1>%ERRHEADING%</h1></div>",
+  errorMsgHtml: "<div class='error--text'><h2>%ERRMESSAGE%</h2></div>",
+};
+
+export { title, gameplay, lobby, events, colourArr, html };

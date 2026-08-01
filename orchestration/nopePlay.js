@@ -50,10 +50,18 @@ const nopePlay = async function (gameRoom, ws, card, msg) {
     const nopeData = await Promise.any(nopePromiseArray);
 
     if (nopeData.data === true) {
+      let nopePlayerKey;
+
+      for (const [key, value] of players.entries()) {
+        if (nopeData.nopePlayerWs === value) nopePlayerKey = key;
+      }
+
+      nopePlayerKey = nopePlayerKey.split('-')[0];
+
       // If there are any unsettled promises, resolve them manually?
       broadcastRoom(players, {
         type: 'announcement',
-        msg: `${game.players[dynamicKey].name}'s play was noped!`,
+        msg: `${game.players[dynamicKey].name}'s play was noped by ${game.players[nopePlayerKey].name}!`,
       });
 
       // Send update to nopePlayers which will force their UIs to 'hidden'

@@ -33,7 +33,7 @@ const favourPlay = function (gameRoom, ws, playObj, msg) {
     })
     .then((data) => {
       if (!data) throw new Error('data is missing!');
-      const card = victim.hand[data];
+      const card = victim.hand[Number(data)];
       // Give card to current player
       game.players[dynamicKey].hand.push(card);
       // Splice() from original player's hand:

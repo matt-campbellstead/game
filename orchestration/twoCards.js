@@ -29,7 +29,7 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
     .then((data) => {
       if (!data) throw new Error('no data in getInput function!');
 
-      const card = victim.hand[data];
+      const card = victim.hand[Number(data)];
       game.players[dynamicKey].hand.push(card);
 
       victim.hand.splice(data, 1);

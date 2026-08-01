@@ -1,26 +1,28 @@
 import * as Store from './store.js';
+import * as UI from './ui.js';
+import * as Funcs from './functions.js';
 
-let inputString = null;
+//let inputString = null;
 
-const attachCardListeners = () => {
-  document.querySelectorAll('.handClass').forEach((el) => {
-    el.addEventListener('click', function () {
-      inputString =
-        inputString === null ? this.children[0].children[1].textContent : null;
-    });
-  });
-};
+// const attachCardListeners = () => {
+//   document.querySelectorAll('.handClass').forEach((el) => {
+//     el.addEventListener('click', function () {
+//       inputString =
+//         inputString === null ? this.children[0].children[1].textContent : null;
+//     });
+//   });
+// };
 
-let nope = false;
+//let nope = false;
 
-const nopeInputGetter = () => {
-  return new Promise((res) => {
-    setTimeout(() => {
-      res(nope);
-      //nope ? res : rej;
-    }, 6000);
-  });
-};
+// const nopeInputGetter = () => {
+//   return new Promise((res) => {
+//     setTimeout(() => {
+//       res(nope);
+//       //nope ? res : rej;
+//     }, 6000);
+//   });
+// };
 
 let playerId;
 
@@ -44,29 +46,29 @@ ws.onclose = (event) => {
   let displayErrorMsg;
 
   if (event.code === 1008) {
-    displayErrorHeading = Store.errorHeadingHtml.replace(
+    displayErrorHeading = UI.html.errorHeadingHtml.replace(
       '%ERRHEADING%',
       'Server is closed',
     );
-    displayErrorMsg = Store.errorMsgHtml.replace(
+    displayErrorMsg = UI.html.errorMsgHtml.replace(
       '%ERRMESSAGE%',
       'Please try again later.',
     );
   } else if (event.code === 1001) {
-    displayErrorHeading = Store.errorHeadingHtml.replace(
+    displayErrorHeading = UI.html.errorHeadingHtml.replace(
       '%ERRHEADING%',
       'Server shutting down',
     );
-    displayErrorMsg = Store.errorMsgHtml.replace(
+    displayErrorMsg = UI.html.errorMsgHtml.replace(
       '%ERRMESSAGE%',
       'The server will be up and running again shortly.',
     );
   } else {
-    displayErrorHeading = Store.errorHeadingHtml.replace(
+    displayErrorHeading = UI.html.errorHeadingHtml.replace(
       '%ERRHEADING%',
       'Something went wrong :(',
     );
-    displayErrorMsg = Store.errorMsgHtml.replace(
+    displayErrorMsg = UI.html.errorMsgHtml.replace(
       '%ERRMESSAGE%',
       'Please come back again later.',
     );
@@ -91,7 +93,7 @@ ws.onmessage = (event) => {
   const message = JSON.parse(event.data);
 
   const receiveMsg = (msgType) => {
-    if (message.type === msgType) Store.showAlert('success', message.msg);
+    if (message.type === msgType) Funcs.showAlert('success', message.msg);
   };
 
   const displayUi = (msgType, el, type) => {
@@ -100,7 +102,7 @@ ws.onmessage = (event) => {
         ? document.getElementById(el).classList.remove('hidden')
         : document.getElementById(el).classList.add('hidden');
     }
-    if (message.msg) Store.showAlert('success', message.msg);
+    if (message.msg) Funcs.showAlert('success', message.msg);
   };
 
   const displayEndUi = (msgType, alertType, text) => {
@@ -112,26 +114,26 @@ ws.onmessage = (event) => {
         /*
         Object.values(message.data).forEach((player) => {
           if (!player.alive)
-            Store.gameplay.playerList.insertAdjacentHTML(
+            UI.gameplay.playerList.insertAdjacentHTML(
               'afterbegin',
               `<li class="player-list-name">player${player.playerId}: ${player.name}☠️</li>`,
             );
           else if (player.alive)
-            Store.gameplay.playerList.insertAdjacentHTML(
+            UI.gameplay.playerList.insertAdjacentHTML(
               'afterbegin',
               `<li class="player-list-name">player${player.playerId}: ${player.name}🏆</li>`,
             );
 
           document.querySelector('.player-list-name').style.color =
-            Store.colourArr[player.playerId - 1];
+            UI.colourArr[player.playerId - 1];
         }); */
       }
-      Store.showAlert(alertType, message.msg);
+      Funcs.showAlert(alertType, message.msg);
       // hide gameplay UI
-      Store.gameplay.gameplayBox.classList.add('hidden');
+      UI.gameplay.gameplayBox.classList.add('hidden');
       // show game over UI
-      Store.gameEndContainer.classList.remove('hidden');
-      Store.gameEndTitle.textContent = text;
+      UI.events.gameEndContainer.classList.remove('hidden');
+      UI.events.gameEndTitle.textContent = text;
       //Store.title.insertAdjacentText('beforeend', text);
     }
   };
@@ -139,57 +141,57 @@ ws.onmessage = (event) => {
   const applyColourStyle = () => {
     for (let i = 1; i <= 5; i++) {
       if (message.player.playerId === i)
-        Store.gameplay.playerName.style.color = Store.colourArr[i - 1];
+        UI.gameplay.playerName.style.color = UI.colourArr[i - 1];
     }
   };
 
   if (message.type === 'gameFull') {
-    Store.lobby.lobbyBox2.style.opacity = 1;
-    Store.lobby.lobbyTitle.classList.add('hidden');
-    Store.lobby.lobbyForm.classList.add('hidden');
-    Store.lobby.loadingTextReady.style.opacity = 0;
-    Store.lobby.loadingTextFull.style.opacity = 1;
+    UI.lobby.lobbyBox2.style.opacity = 1;
+    UI.lobby.lobbyTitle.classList.add('hidden');
+    UI.lobby.lobbyForm.classList.add('hidden');
+    UI.lobby.loadingTextReady.style.opacity = 0;
+    UI.lobby.loadingTextFull.style.opacity = 1;
   }
 
   if (message.type === 'init') {
     playerId = message.player.playerId;
-    Store.lobby.lobbyTitle.classList.add('hidden');
-    Store.lobby.loadingText.classList.add('hidden');
-    Store.lobby.loadingTextReady.style.opacity = 1;
+    UI.lobby.lobbyTitle.classList.add('hidden');
+    UI.lobby.loadingText.classList.add('hidden');
+    UI.lobby.loadingTextReady.style.opacity = 1;
     applyColourStyle();
 
     setTimeout(() => {
       // hide
-      Store.lobby.lobbyBox1.classList.add('hidden');
-      Store.lobby.lobbyBox1.style.height = '0px';
-      Store.lobby.lobbyBox2.style.height = '0px';
-      Store.lobby.loadingTextReady.style.opacity = 0;
+      UI.lobby.lobbyBox1.classList.add('hidden');
+      UI.lobby.lobbyBox1.style.height = '0px';
+      UI.lobby.lobbyBox2.style.height = '0px';
+      UI.lobby.loadingTextReady.style.opacity = 0;
       document.querySelector('.legal-disclaimer').classList.add('hidden');
       // show
-      Store.gameplay.gameplayBox.classList.remove('hidden');
-      Store.gameplay.gameviewBox.classList.remove('hidden');
-      Store.gameplay.cardStack.style.opacity = 1;
-      Store.gameplay.movesTracker.style.opacity = 1;
-      Store.gameplay.mainButtons.style.opacity = 1;
-      Store.gameplay.cardsContainer.style.opacity = 1;
-      //Store.gameplay.playerName.textContent = message.player.name;
+      UI.gameplay.gameplayBox.classList.remove('hidden');
+      UI.gameplay.gameviewBox.classList.remove('hidden');
+      UI.gameplay.cardStack.style.opacity = 1;
+      UI.gameplay.movesTracker.style.opacity = 1;
+      UI.gameplay.mainButtons.style.opacity = 1;
+      UI.gameplay.cardsContainer.style.opacity = 1;
+      //UI.gameplay.playerName.textContent = message.player.name;
       document.querySelector('.player-name-display--text').textContent =
         message.player.name;
 
       // If there is a hand displayed, clear it
-      if (Store.gameplay.cardsBox) Store.gameplay.cardsBox.textContent = '';
+      if (UI.gameplay.cardsBox) UI.gameplay.cardsBox.textContent = '';
 
       // Display the new hand
       message.player.hand.forEach((el) => {
-        const cardHtml = Store.cardsMarkup
+        const cardHtml = UI.html.cardsMarkup
           .replace('%%TITLE%%', el.name)
           .replace('%%CLASS%%', el.class)
           .replace('%%IMG%%', el.img);
 
-        Store.gameplay.cardsBox.insertAdjacentHTML('afterbegin', cardHtml);
+        UI.gameplay.cardsBox.insertAdjacentHTML('afterbegin', cardHtml);
       });
 
-      attachCardListeners();
+      Funcs.attachCardListeners();
     }, 5000);
   }
 
@@ -206,73 +208,73 @@ ws.onmessage = (event) => {
 
     // then insert HTML
     Object.values(message.data).forEach((player) => {
-      const cardIconsString = Store.displayCardIcons(player.hand.length);
+      const cardIconsString = Funcs.displayCardIcons(player.hand.length);
       if (!player.alive)
-        Store.gameplay.playerList.insertAdjacentHTML(
+        UI.gameplay.playerList.insertAdjacentHTML(
           'afterbegin',
           `<li class="player-list-name">player${player.playerId}: ${player.name}☠️</li>`,
         );
       else
-        Store.gameplay.playerList.insertAdjacentHTML(
+        UI.gameplay.playerList.insertAdjacentHTML(
           'afterbegin',
           `<li class="player-list-name">player${player.playerId}: ${player.name}${cardIconsString.padStart(30)}(x${player.hand.length})</li>`,
         );
 
       document.querySelector('.player-list-name').style.color =
-        Store.colourArr[player.playerId - 1];
+        UI.colourArr[player.playerId - 1];
     });
   }
 
-  if (message.type === 'startTurn') Store.toggleButtons(false);
+  if (message.type === 'startTurn') Funcs.toggleButtons(false);
 
   if (message.type === 'updateHand') {
     // console.log(message.msg);
-    // Store.showAlert('success', message.msg);
+    // Funcs.showAlert('success', message.msg);
     // If there is a hand displayed, clear it
-    if (Store.gameplay.cardsBox) Store.gameplay.cardsBox.textContent = '';
+    if (UI.gameplay.cardsBox) UI.gameplay.cardsBox.textContent = '';
 
     message.player.hand.forEach((el) => {
-      const cardHtml = Store.cardsMarkup
+      const cardHtml = UI.html.cardsMarkup
         .replace('%%TITLE%%', el.name)
         .replace('%%CLASS%%', el.class)
         .replace('%%IMG%%', el.img);
 
-      Store.gameplay.cardsBox.insertAdjacentHTML('afterbegin', cardHtml);
+      UI.gameplay.cardsBox.insertAdjacentHTML('afterbegin', cardHtml);
     });
-    attachCardListeners();
+    Funcs.attachCardListeners();
   }
 
   if (message.type === 'defuseBomb') {
-    Store.showAlert('success', message.msg);
+    Funcs.showAlert('success', message.msg);
 
     //Display UI to reinsert the exploding kitten into the draw pile
     document.getElementById('bombBox').classList.remove('hidden');
   }
 
   if (message.type === 'future') {
-    Store.wait(5)
+    Funcs.wait(5)
       .then(() => {
-        Store.showAlert('success', `last card: ${message.data[0].name}`);
-        return Store.wait(4.6);
+        Funcs.showAlert('success', `last card: ${message.data[0].name}`);
+        return Funcs.wait(4.6);
       })
       .then(() => {
-        Store.showAlert('success', `2nd last card: ${message.data[1].name}`);
-        return Store.wait(4.6);
+        Funcs.showAlert('success', `2nd last card: ${message.data[1].name}`);
+        return Funcs.wait(4.6);
       })
       .then(() => {
-        Store.showAlert('success', `3rd last card: ${message.data[2].name}`);
+        Funcs.showAlert('success', `3rd last card: ${message.data[2].name}`);
       });
   }
 
   if (message.type === 'endTurn' && message.mode === 'attack/skip') {
-    Store.toggleButtons();
+    Funcs.toggleButtons();
   }
 
   if (message.type === 'announcement' || message.type === 'playCard') {
     const date = new Date().toLocaleString('en-ZA');
-    Store.showAlert('success', message.msg);
+    Funcs.showAlert('success', message.msg);
 
-    Store.gameplay.movesTracker.insertAdjacentHTML(
+    UI.gameplay.movesTracker.insertAdjacentHTML(
       'afterbegin',
       `<li class="moves-message">${date.split(', ')[1]} // ${message.msg} //</li>`,
     );
@@ -285,23 +287,23 @@ ws.onmessage = (event) => {
 
   if (message.type === 'nope') {
     document.getElementById('nopeBox').classList.remove('hidden');
-    Store.showAlert('success', message.msg);
+    Funcs.showAlert('success', message.msg);
 
-    Store.wait(1)
+    Funcs.wait(1)
       .then(() => {
         document.querySelector('.countdown-text.nope-text').textContent =
           '5...';
-        return Store.wait(1);
+        return Funcs.wait(1);
       })
       .then(() => {
         document.querySelector('.countdown-text.nope-text').textContent =
           '4...';
-        return Store.wait(1);
+        return Funcs.wait(1);
       })
       .then(() => {
         document.querySelector('.countdown-text.nope-text').textContent =
           '3...';
-        return Store.wait(1);
+        return Funcs.wait(1);
       })
       .then(
         () =>
@@ -309,15 +311,21 @@ ws.onmessage = (event) => {
             '2...'),
       )
       .catch((err) =>
-        ws.send(JSON.stringify('countdown function error:', err)),
+        ws.send(
+          JSON.stringify({
+            type: 'error',
+            string: '(nope) countdown function error:',
+            err,
+          }),
+        ),
       );
 
-    nopeInputGetter()
+    Funcs.nopeInputGetter()
       .then(() => {
         ws.send(
           JSON.stringify({
             type: 'nopeInput',
-            data: nope,
+            data: Store.getNope(),
           }),
         );
         ws.send(
@@ -327,41 +335,56 @@ ws.onmessage = (event) => {
         );
       })
       .catch((err) => {
-        ws.send(JSON.stringify('Nope function error:', err));
+        ws.send(
+          JSON.stringify({
+            type: 'error',
+            string: 'Nope function error:',
+            err,
+          }),
+        );
       })
       .finally(() => {
         document.getElementById('nopeBox').classList.add('hidden');
         document.getElementById('nope-btn1').classList.remove('selected');
-        document.querySelector('.countdown-text').textContent = '6...';
-        nope = false;
+        document.querySelector('.countdown-text.nope-text').textContent =
+          '6...';
+        Store.setNope(false);
       });
   }
 
   if (message.type === 'nopeCountdown') {
     document.querySelector('.countdown-box').style.opacity = 1;
 
-    Store.wait(1)
+    Funcs.wait(1)
       .then(() => {
         document.querySelector('.countdown-text.play').textContent = '5...';
-        return Store.wait(1);
+        return Funcs.wait(1);
       })
       .then(() => {
         document.querySelector('.countdown-text.play').textContent = '4...';
-        return Store.wait(1);
+        return Funcs.wait(1);
       })
       .then(() => {
         document.querySelector('.countdown-text.play').textContent = '3...';
-        return Store.wait(1);
+        return Funcs.wait(1);
       })
       .then(() => {
         document.querySelector('.countdown-text.play').textContent = '2...';
-        return Store.wait(1);
+        return Funcs.wait(1);
       })
       .then(() => {
         document.querySelector('.countdown-text.play').textContent = '1...';
-        Store.wait(1);
+        Funcs.wait(1);
       })
-      .catch((err) => ws.send(JSON.stringify('countdown function error:', err)))
+      .catch((err) =>
+        ws.send(
+          JSON.stringify({
+            type: 'error',
+            string: '(nopeCountdown) countdown function error:',
+            err,
+          }),
+        ),
+      )
       .finally(() => {
         // Reset the element and hide it
         document.querySelector('.countdown-text.play').textContent = '6...';
@@ -370,23 +393,14 @@ ws.onmessage = (event) => {
   }
 
   receiveMsg('endTurn');
-
   receiveMsg('turnPass');
-
   receiveMsg('playCard');
-
   receiveMsg('nopePlayer');
 
   displayUi('twoCards', 'stealBox1', 'show');
-
-  //displayUi('twoCards', 'stealBox2', 'show');
-
   displayUi('favour', 'favourBox', 'show');
-
   displayUi('favourVictim', 'favourBox2', 'show');
-
   displayUi('nope', 'nopeBox', 'show');
-
   displayUi('nopeClear', 'nopeBox', 'hide');
 
   displayEndUi(
@@ -394,7 +408,6 @@ ws.onmessage = (event) => {
     'error',
     'Game Over: you are full of incendiary loser sadsauce',
   );
-
   displayEndUi(
     'winner',
     'success',
@@ -404,17 +417,17 @@ ws.onmessage = (event) => {
   if (message.type === 'devData') console.log(message);
 };
 
-Store.gameplay.cardsBox.style.opacity = 1;
+UI.gameplay.cardsBox.style.opacity = 1;
 
-Store.lobby.lobbyForm.addEventListener('submit', function (e) {
+UI.lobby.lobbyForm.addEventListener('submit', function (e) {
   e.preventDefault();
   const name = document.getElementById('player-name-input').value;
   if (name === '') {
-    Store.showAlert('error', 'Your name cannot be empty');
+    Funcs.showAlert('error', 'Your name cannot be empty');
     return;
   }
   if (name.length < 3 || name.length > 15) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'Your name must be between 3 and 15 characters in length',
     );
@@ -431,24 +444,26 @@ Store.lobby.lobbyForm.addEventListener('submit', function (e) {
   );
 
   // Hide Lobby UI part 1
-  Store.lobby.lobbyTitle.style.opacity = 0;
-  Store.lobby.lobbyFormContainer.style.opacity = 0;
-  Store.lobby.lobbyForm.style.opacity = 0;
-  Store.lobby.lobbyHeading.style.opacity = 0;
-  Store.lobby.lobbyBox1.style.height = '0px';
+  UI.lobby.lobbyTitle.style.opacity = 0;
+  UI.lobby.lobbyFormContainer.style.opacity = 0;
+  UI.lobby.lobbyForm.style.opacity = 0;
+  UI.lobby.lobbyHeading.style.opacity = 0;
+  UI.lobby.lobbyBox1.style.height = '0px';
   // Display Lobby UI part 2
-  Store.lobby.lobbyBox2.style.opacity = 1;
-  Store.lobby.loadingText.style.opacity = 1;
+  UI.lobby.lobbyBox2.style.opacity = 1;
+  UI.lobby.loadingText.style.opacity = 1;
 });
 
 document.getElementById('btn1').addEventListener('click', () => {
+  const inputString = Store.getInputString();
+
   if (inputString === null) {
-    Store.showAlert('error', 'You have not selected a card! Please try again.');
+    Funcs.showAlert('error', 'You have not selected a card! Please try again.');
     return;
   }
 
   if (inputString === 'Nope' || inputString === 'Defuse') {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'You cannot play that card right now. Please try again.',
     );
@@ -464,7 +479,7 @@ document.getElementById('btn1').addEventListener('click', () => {
 
   if (document.getElementById('btn3').classList.value.includes('selected'))
     document.getElementById('btn3').classList.remove('selected');
-  inputString = null;
+  Store.setInputString(null);
   //game.turnPlay.call(game, playerInput);
 });
 
@@ -476,14 +491,14 @@ document.getElementById('btn2').addEventListener('click', () => {
   );
   if (document.getElementById('btn3').classList.value.includes('selected'))
     document.getElementById('btn3').classList.remove('selected');
-  Store.toggleButtons();
+  Funcs.toggleButtons();
 });
 
 document.getElementById('btn3').addEventListener('click', () => {
   // const dynamicKey = `player${game.state}`;
   // game.players[dynamicKey].twoCards = true;
   document.getElementById('btn3').classList.add('selected');
-  Store.showAlert(
+  Funcs.showAlert(
     'success',
     'TIP: Choose one of the cards of which you have two, then both cards will be played.',
   );
@@ -499,7 +514,7 @@ document.getElementById('bomb-form').addEventListener('submit', function (e) {
   const sizeOfDrawpile = Number(drawpileString);
 
   if (bombPositionInput === null) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'You have not selected a drawpile position! Please try again.',
     );
@@ -507,7 +522,7 @@ document.getElementById('bomb-form').addEventListener('submit', function (e) {
   }
 
   if (bombPositionInput <= 0 || bombPositionInput > sizeOfDrawpile) {
-    Store.showAlert('error', 'Invalid position number. Please try again.');
+    Funcs.showAlert('error', 'Invalid position number. Please try again.');
     return;
   }
 
@@ -525,17 +540,12 @@ document.getElementById('bomb-form').addEventListener('submit', function (e) {
 
 document.getElementById('steal-btn1').addEventListener('click', () => {
   const whichPlayer = Number(document.getElementById('steal-input1').value);
-  let whichPlayerHandLength;
   const dynamicKey = `player${whichPlayer}`;
   const currentPlayersData = Store.getPlayersData();
-
-  Object.keys(currentPlayersData).forEach((player) => {
-    if (player === dynamicKey)
-      whichPlayerHandLength = currentPlayersData[player].hand.length;
-  });
+  const whichPlayerHandLength = Funcs.getHandLength(dynamicKey);
 
   if (whichPlayerHandLength === 0) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'That player has no cards to steal! Choose another player.',
     );
@@ -543,7 +553,7 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
   }
 
   if (currentPlayersData[dynamicKey].alive === false) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'That player is out! (RIP)... Choose another player.',
     );
@@ -551,7 +561,7 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
   }
 
   if (whichPlayer < 1 || whichPlayer > 5) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'Invalid player number! Choose a number from the player list.',
     );
@@ -559,7 +569,7 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
   }
 
   if (whichPlayer === playerId) {
-    Store.showAlert('error', 'You cannot steal from yourself!');
+    Funcs.showAlert('error', 'You cannot steal from yourself!');
     return;
   }
 
@@ -577,16 +587,12 @@ document.getElementById('steal-btn1').addEventListener('click', () => {
 document.getElementById('steal-btn2').addEventListener('click', () => {
   const whichPlayer = Number(document.getElementById('steal-input1').value);
   const whichCard = Number(document.getElementById('steal-input2').value);
-  let whichPlayerHandLength;
+  const dynamicKey = `player${whichPlayer}`;
 
-  const currentPlayersData = Store.getPlayersData();
-  Object.keys(currentPlayersData).forEach((player) => {
-    if (player === `player${whichPlayer}`)
-      whichPlayerHandLength = currentPlayersData[player].hand.length;
-  });
+  const whichPlayerHandLength = Funcs.getHandLength(dynamicKey);
 
   if (whichCard < 1 || whichCard > whichPlayerHandLength) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       "Invalid card number. Choose a number based on the player's hand",
     );
@@ -596,7 +602,7 @@ document.getElementById('steal-btn2').addEventListener('click', () => {
   ws.send(
     JSON.stringify({
       type: 'stealInput2',
-      data: whichCard - 1,
+      data: String(whichCard - 1),
     }),
   );
 
@@ -608,17 +614,12 @@ document.getElementById('steal-btn2').addEventListener('click', () => {
 
 document.getElementById('favour-btn').addEventListener('click', () => {
   const whichPlayer = Number(document.getElementById('favour-input').value);
-  let whichPlayerHandLength;
   const dynamicKey = `player${whichPlayer}`;
   const currentPlayersData = Store.getPlayersData();
-
-  Object.keys(currentPlayersData).forEach((player) => {
-    if (player === dynamicKey)
-      whichPlayerHandLength = currentPlayersData[player].hand.length;
-  });
+  const whichPlayerHandLength = Funcs.getHandLength(dynamicKey);
 
   if (whichPlayerHandLength === 0) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'That player has no cards to steal! Choose another player.',
     );
@@ -626,7 +627,7 @@ document.getElementById('favour-btn').addEventListener('click', () => {
   }
 
   if (currentPlayersData[dynamicKey].alive === false) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'That player is out! (RIP)... Choose another player.',
     );
@@ -634,7 +635,7 @@ document.getElementById('favour-btn').addEventListener('click', () => {
   }
 
   if (whichPlayer < 1 || whichPlayer > 5) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'Invalid player number! Choose a number from the player list.',
     );
@@ -642,7 +643,7 @@ document.getElementById('favour-btn').addEventListener('click', () => {
   }
 
   if (whichPlayer === playerId) {
-    Store.showAlert('error', 'You cannot steal from yourself!');
+    Funcs.showAlert('error', 'You cannot steal from yourself!');
     return;
   }
 
@@ -657,12 +658,11 @@ document.getElementById('favour-btn').addEventListener('click', () => {
 
 document.getElementById('favour-btn2').addEventListener('click', () => {
   const whichCard = document.getElementById('favour-input2').value;
-
   const currentPlayersData = Store.getPlayersData();
   const dynamicKey = `player${playerId}`;
 
   if (whichCard < 1 || whichCard > currentPlayersData[dynamicKey].hand.length) {
-    Store.showAlert(
+    Funcs.showAlert(
       'error',
       'Invalid number. Choose a number that correlates to your current hand!',
     );
@@ -672,7 +672,7 @@ document.getElementById('favour-btn2').addEventListener('click', () => {
   ws.send(
     JSON.stringify({
       type: 'favourVictimInput',
-      data: whichCard - 1,
+      data: String(whichCard - 1),
     }),
   );
 
@@ -681,5 +681,5 @@ document.getElementById('favour-btn2').addEventListener('click', () => {
 
 document.getElementById('nope-btn1').addEventListener('click', function () {
   this.classList.add('selected');
-  nope = true;
+  Store.setNope(true);
 });

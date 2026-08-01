@@ -125,6 +125,9 @@ wss.on('connection', (ws, req) => {
     } catch (err) {
       console.error(`Error running the game! ${err}`);
     }
+
+    if (message.type === 'error')
+      console.error(`${message.string} ${message.err}`);
   });
 
   ws.on('close', () => {
