@@ -48,4 +48,31 @@ const html = {
   errorMsgHtml: "<div class='error--text'><h2>%ERRMESSAGE%</h2></div>",
 };
 
-export { title, gameplay, lobby, events, colourArr, html };
+const audio = {
+  backgroundMusic: new Audio(
+    '/assets/pineapplemusic-the-rhyme-comedy-169641.mp3',
+  ),
+  startTurnSound: new Audio(
+    '/assets/olivia_parker-notification-sounds-modern-and-clean-demo-310469.mp3',
+  ),
+  playCardSound: new Audio(
+    '/assets/oxidvideos-placing-playing-card-522514.mp3',
+  ),
+  buttonSound: new Audio(
+    '/assets/vadim_makes_sound-soft-app-button-tap-sound-2-547872 (1).mp3',
+  ),
+  pickupCardSound: new Audio(
+    '/assets/oxidvideos-taking-playing-card-2-522516.mp3',
+  ),
+  nopeSound: new Audio('/assets/freesound_community-wrong-47985.mp3'),
+  winnerSound: new Audio('/assets/freesound_community-clapping-106694.mp3'),
+  explosionSound: new Audio(
+    '/assets/universfield-cartoon-explosion-567193.mp3',
+  ),
+  loserSound: new Audio('/assets/universfield-fail-trumpet-02-383962.mp3'),
+  shufflingSound: new Audio(
+    '/assets/oxidvideos-shuffling-deck-of-cards-522518.mp3',
+  ),
+};
+
+export { title, gameplay, lobby, events, colourArr, html, audio };
