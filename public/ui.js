@@ -73,6 +73,27 @@ const audio = {
   shufflingSound: new Audio(
     '/assets/oxidvideos-shuffling-deck-of-cards-522518.mp3',
   ),
+  favourSound: new Audio(
+    '/assets/freesound_gamestudio-material-buy-success-394517.mp3',
+  ),
+  attackSound: new Audio(
+    '/assets/daviddumaisaudio-sword-slash-and-swing-185432.mp3',
+  ),
+  skipSound: new Audio('/assets/dragon-studio-simple-whoosh-382724.mp3'),
+  seeingFutureSound: new Audio(
+    '/assets/universfield-magic-spell-03-242245.mp3',
+  ),
+  stealSound: new Audio('/assets/universfield-fail-trombone-229173.mp3'),
 };
+
+audio.backgroundMusic.volume = 0.2;
+audio.nopeSound.volume = 0.2;
+audio.startTurnSound.volume = 0.7;
+audio.shufflingSound.volume = 0.4;
+audio.seeingFutureSound.volume = 0.2;
+audio.skipSound.volume = 0.2;
+audio.attackSound.volume = 0.1;
+audio.favourSound.volume = 0.2;
+audio.stealSound.volume = 0.2;
 
 export { title, gameplay, lobby, events, colourArr, html, audio };

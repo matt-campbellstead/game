@@ -3,13 +3,9 @@ import * as UI from './ui.js';
 import * as Funcs from './functions.js';
 
 let playerId;
-
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const host = window.location.host;
 const ws = new WebSocket(`${protocol}//${host}`);
-UI.audio.backgroundMusic.volume = 0.2;
-UI.audio.nopeSound.volume = 0.2;
-UI.audio.startTurnSound.volume = 0.7;
 
 ws.onopen = () => {
   console.log('Connected');
@@ -282,6 +278,19 @@ ws.onmessage = (event) => {
     Funcs.toggleButtons();
   }
 
+  if (message.type === 'playCard') {
+    if (message.subtype === 'skip') UI.audio.skipSound.play();
+    if (message.subtype === 'future') UI.audio.seeingFutureSound.play();
+    if (message.subtype === 'attack') UI.audio.attackSound.play();
+    if (message.subtype === 'shuffle') UI.audio.shufflingSound.play();
+  }
+
+  if (message.type === 'announcement') {
+    if (message.msg.includes('NOPED')) UI.audio.nopeSound.play();
+    if (message.msg.includes('FAVOUR')) UI.audio.favourSound.play();
+    if (message.msg.includes('stole')) UI.audio.stealSound.play();
+  }
+
   if (message.type === 'announcement' || message.type === 'playCard') {
     const date = new Date().toLocaleString('en-ZA');
     Funcs.showAlert('success', message.msg);
@@ -291,9 +300,6 @@ ws.onmessage = (event) => {
       `<li class="moves-message">${date.split(', ')[1]} // ${message.msg} //</li>`,
     );
   }
-
-  if (message.type === 'announcement' && message.msg.includes('noped'))
-    UI.audio.nopeSound.play();
 
   if (message.type === 'gameviewUpdate') {
     document.querySelector('.cardstack-count').textContent =
@@ -446,10 +452,10 @@ UI.lobby.lobbyForm.addEventListener('submit', function (e) {
     Funcs.showAlert('error', 'Your name cannot be empty');
     return;
   }
-  if (name.length < 3 || name.length > 15) {
+  if (name.length < 3 || name.length > 10) {
     Funcs.showAlert(
       'error',
-      'Your name must be between 3 and 15 characters in length',
+      'Your name must be between 3 and 10 characters in length',
     );
     return;
   }
