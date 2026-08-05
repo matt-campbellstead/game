@@ -2,7 +2,7 @@ const { privateMessage, broadcastRoom } = require('../utils/messaging');
 const { getInput } = require('../utils/getInput');
 const logger = require('../utils/logger');
 
-const favourPlay = function (gameRoom, ws, playObj, msg) {
+const favourPlay = function (gameRoom, ws, playObj, msg, cardMessages) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
@@ -54,7 +54,7 @@ const favourPlay = function (gameRoom, ws, playObj, msg) {
       // Tell all clients
       broadcastRoom(players, {
         type: 'announcement',
-        msg: `${game.players[dynamicKey].name} rubbed peanut butter on their belly and made some new friends. (Got a card from ${victim.name})`,
+        msg: `${cardMessages.getGenericMsg(game.players[dynamicKey].name, 'favour')} (obtained a favour from ${victim.name}).`,
       });
     })
     .catch((err) => {

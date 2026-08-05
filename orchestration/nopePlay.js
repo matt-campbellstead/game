@@ -1,7 +1,7 @@
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
 const { callToNope } = require('../utils/callToNope');
 
-const nopePlay = async function (gameRoom, ws, card, msg) {
+const nopePlay = async function (gameRoom, ws, card, msg, cardMessages) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
@@ -61,7 +61,11 @@ const nopePlay = async function (gameRoom, ws, card, msg) {
       // If there are any unsettled promises, resolve them manually?
       broadcastRoom(players, {
         type: 'announcement',
-        msg: `${game.players[dynamicKey].name}'s play was noped by ${game.players[nopePlayerKey].name}!`,
+        msg: cardMessages.getNopeMsg(
+          game.players[nopePlayerKey].name,
+          game.players[dynamicKey].name,
+        ),
+        //msg: `${game.players[dynamicKey].name}'s play was noped by ${game.players[nopePlayerKey].name}!`,
       });
 
       // Send update to nopePlayers which will force their UIs to 'hidden'

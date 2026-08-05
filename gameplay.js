@@ -56,10 +56,6 @@ class GamePlay {
     this.state = 0;
   }
 
-  // get players() {
-  //   return this.players;
-  // }
-
   registerCard(className, cardName, quantity) {
     for (let i = 1; i <= quantity; i++) {
       this.cardCounter++;
@@ -185,12 +181,12 @@ class GamePlay {
     }
   }
 
-  turnPlay(cardName) {
+  turnPlay(cardName, cardMessages) {
     const dynamicKey = `player${this.state}`;
     const currentPlayer = this.players[dynamicKey];
 
     // Play
-    return this.playCard(currentPlayer, cardName);
+    return this.playCard(currentPlayer, cardName, cardMessages);
   }
 
   playTwoCards(currentPlayer, cardName) {
@@ -220,7 +216,7 @@ class GamePlay {
         msg: `Naughty ${currentPlayer.name} tried to pull a fast one! (Is not a cat card!)`,
       };
   }
-  playCard(currentPlayer, cardName) {
+  playCard(currentPlayer, cardName, cardMessages) {
     // Locate the index of the card in the player's 'hand' array
     const cardIndex = currentPlayer?.hand?.findIndex(
       (el) => el.name === cardName,
@@ -282,13 +278,13 @@ class GamePlay {
           return {
             type: 'skip',
             mode: 'defense',
-            msg: `${currentPlayer.name} used Skip as a defense against the attack!`,
+            msg: `${cardMessages.getGenericMsg(currentPlayer.name, 'skip')} and skipped their turn (as a defense against the attack)`,
           };
         } else {
           return {
             type: 'skip',
             mode: 'normal',
-            msg: `${currentPlayer.name} used Skip, so they do not have to pick up a card.`,
+            msg: `${cardMessages.getGenericMsg(currentPlayer.name, 'skip')} and skipped their turn!`,
           };
         }
       }
@@ -296,10 +292,9 @@ class GamePlay {
 
     if (cardName === 'See The Future') {
       const data = currentCard.previewThreeCards(this.stack);
-
       return {
         type: 'future',
-        msg: `${currentPlayer.name} has asked the all-seeing goat wizard to see the future!🪄🐐`,
+        msg: `${cardMessages.getGenericMsg(currentPlayer.name, 'future')} to see the future!`,
         data,
       };
     }
@@ -337,20 +332,18 @@ class GamePlay {
       nextPlayer.extraTurns = 1;
 
       this.turnPass();
-
       return {
         type: 'attack',
-        msg: `${currentPlayer.name} has awakened the bear-o-dactyl, forcing ${nextPlayer.name} to take two turns!😱`,
+        msg: `${cardMessages.getAttackMsg(currentPlayer.name, nextPlayer.name)}😱`,
         data: [currentPlayer, nextPlayer],
       };
     }
 
     if (cardName === 'Shuffle') {
       this.shuffle(this.stack);
-
       return {
         type: 'shuffle',
-        msg: 'A transdimensional litter box materializes. 💩 (The draw pile is shuffled)',
+        msg: `${cardMessages.getGenericMsg(undefined, 'shuffle')} (the draw pile is shuffled)`,
       };
     }
 
@@ -376,7 +369,7 @@ class GamePlay {
     return;
   }
 
-  async pickUp() {
+  async pickUp(cardMessages) {
     const dynamicKey = `player${this.state}`;
     const currentPlayer = this.players[dynamicKey];
 
@@ -413,11 +406,10 @@ class GamePlay {
       );
       currentPlayer.hand[currentIndex].discard = true;
       currentPlayer.hand.splice(currentIndex, 1);
-
       return {
         type: 'defuseBomb',
         card: pickupCard,
-        msg: `${currentPlayer.name} picked up an Exploding Kitten 🙀 but avoided death by playing a Defuse card!`,
+        msg: `${currentPlayer.name} picked up an EXPLODING KITTEN🙀 but defused it ${cardMessages.getGenericMsg(undefined, 'defuse')}`,
       };
     } else {
       currentPlayer.latestCard = pickupCard;

@@ -6,6 +6,9 @@ import {
   setNope,
 } from './store.js';
 
+import { getAudioBoolean, toggleAudioBoolean } from './store.js';
+import { audio } from './ui.js';
+
 const hideAlert = () => {
   const el = document.querySelector('.alert');
   if (el) el.parentElement.removeChild(el);
@@ -87,6 +90,22 @@ const nopeInputGetter = () => {
   });
 };
 
+const toggleMusic = () => {
+  if (!getAudioBoolean()) {
+    document.querySelector('.audio-icon').src = '/assets/sound-icon-png-13.png';
+    audio.backgroundMusic.play();
+    document.querySelector('.audio-icon').style.animation =
+      'pulse 1s linear infinite';
+    toggleAudioBoolean();
+  } else {
+    document.querySelector('.audio-icon').src =
+      '/assets/bronze-mute-icon-free-png-820139764.png';
+    audio.backgroundMusic.pause();
+    document.querySelector('.audio-icon').style.animation = 'none';
+    toggleAudioBoolean();
+  }
+};
+
 export {
   showAlert,
   wait,
@@ -95,4 +114,5 @@ export {
   getHandLength,
   attachCardListeners,
   nopeInputGetter,
+  toggleMusic,
 };

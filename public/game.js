@@ -2,30 +2,7 @@ import * as Store from './store.js';
 import * as UI from './ui.js';
 import * as Funcs from './functions.js';
 
-//let inputString = null;
-
-// const attachCardListeners = () => {
-//   document.querySelectorAll('.handClass').forEach((el) => {
-//     el.addEventListener('click', function () {
-//       inputString =
-//         inputString === null ? this.children[0].children[1].textContent : null;
-//     });
-//   });
-// };
-
-//let nope = false;
-
-// const nopeInputGetter = () => {
-//   return new Promise((res) => {
-//     setTimeout(() => {
-//       res(nope);
-//       //nope ? res : rej;
-//     }, 6000);
-//   });
-// };
-
 let playerId;
-
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const host = window.location.host;
 const ws = new WebSocket(`${protocol}//${host}`);
@@ -108,9 +85,20 @@ ws.onmessage = (event) => {
   const displayEndUi = (msgType, alertType, text) => {
     if (message.type === msgType) {
       if (msgType === 'winner') {
+        UI.audio.winnerSound.play();
         document
           .querySelectorAll('.player-list-name')
           .forEach((el) => (el.textContent = ''));
+
+        let milliseconds = 0;
+        document.getElementById('winner-animation').classList.remove('hidden');
+        document.querySelectorAll('.animated-award').forEach((el) => {
+          milliseconds += 100;
+          setTimeout(
+            () => (el.style.animation = 'flyUp 2s ease-out 0.5s forwards'),
+            milliseconds,
+          );
+        });
         /*
         Object.values(message.data).forEach((player) => {
           if (!player.alive)
@@ -128,6 +116,21 @@ ws.onmessage = (event) => {
             UI.colourArr[player.playerId - 1];
         }); */
       }
+
+      if (msgType === 'playerOut') {
+        let milliseconds = 0;
+        document.getElementById('loser-animation').classList.remove('hidden');
+        document.querySelectorAll('.animated-bomb').forEach((el) => {
+          milliseconds += 100;
+          setTimeout(
+            () => (el.style.animation = 'flyUp 2s ease-out 0.5s forwards'),
+            milliseconds,
+          );
+        });
+        UI.audio.explosionSound.play();
+        setTimeout(() => UI.audio.loserSound.play(), 2500);
+      }
+
       Funcs.showAlert(alertType, message.msg);
       // hide gameplay UI
       UI.gameplay.gameplayBox.classList.add('hidden');
@@ -161,12 +164,14 @@ ws.onmessage = (event) => {
     applyColourStyle();
 
     setTimeout(() => {
+      UI.audio.backgroundMusic.pause();
       // hide
       UI.lobby.lobbyBox1.classList.add('hidden');
       UI.lobby.lobbyBox1.style.height = '0px';
       UI.lobby.lobbyBox2.style.height = '0px';
       UI.lobby.loadingTextReady.style.opacity = 0;
       document.querySelector('.legal-disclaimer').classList.add('hidden');
+      document.querySelector('.credits').classList.add('hidden');
       // show
       UI.gameplay.gameplayBox.classList.remove('hidden');
       UI.gameplay.gameviewBox.classList.remove('hidden');
@@ -225,7 +230,10 @@ ws.onmessage = (event) => {
     });
   }
 
-  if (message.type === 'startTurn') Funcs.toggleButtons(false);
+  if (message.type === 'startTurn') {
+    Funcs.toggleButtons(false);
+    UI.audio.startTurnSound.play();
+  }
 
   if (message.type === 'updateHand') {
     // console.log(message.msg);
@@ -268,6 +276,19 @@ ws.onmessage = (event) => {
 
   if (message.type === 'endTurn' && message.mode === 'attack/skip') {
     Funcs.toggleButtons();
+  }
+
+  if (message.type === 'playCard') {
+    if (message.subtype === 'skip') UI.audio.skipSound.play();
+    if (message.subtype === 'future') UI.audio.seeingFutureSound.play();
+    if (message.subtype === 'attack') UI.audio.attackSound.play();
+    if (message.subtype === 'shuffle') UI.audio.shufflingSound.play();
+  }
+
+  if (message.type === 'announcement') {
+    if (message.msg.includes('NOPED')) UI.audio.nopeSound.play();
+    if (message.msg.includes('favour')) UI.audio.favourSound.play();
+    if (message.msg.includes('stole')) UI.audio.stealSound.play();
   }
 
   if (message.type === 'announcement' || message.type === 'playCard') {
@@ -386,6 +407,7 @@ ws.onmessage = (event) => {
         ),
       )
       .finally(() => {
+        UI.audio.playCardSound.play();
         // Reset the element and hide it
         document.querySelector('.countdown-text.play').textContent = '6...';
         document.querySelector('.countdown-box').style.opacity = 0;
@@ -419,6 +441,10 @@ ws.onmessage = (event) => {
 
 UI.gameplay.cardsBox.style.opacity = 1;
 
+document
+  .querySelector('.audio-icon')
+  .addEventListener('click', () => Funcs.toggleMusic());
+
 UI.lobby.lobbyForm.addEventListener('submit', function (e) {
   e.preventDefault();
   const name = document.getElementById('player-name-input').value;
@@ -426,10 +452,10 @@ UI.lobby.lobbyForm.addEventListener('submit', function (e) {
     Funcs.showAlert('error', 'Your name cannot be empty');
     return;
   }
-  if (name.length < 3 || name.length > 15) {
+  if (name.length < 3 || name.length > 10) {
     Funcs.showAlert(
       'error',
-      'Your name must be between 3 and 15 characters in length',
+      'Your name must be between 3 and 10 characters in length',
     );
     return;
   }
@@ -455,6 +481,7 @@ UI.lobby.lobbyForm.addEventListener('submit', function (e) {
 });
 
 document.getElementById('btn1').addEventListener('click', () => {
+  UI.audio.buttonSound.play();
   const inputString = Store.getInputString();
 
   if (inputString === null) {
@@ -484,24 +511,28 @@ document.getElementById('btn1').addEventListener('click', () => {
 });
 
 document.getElementById('btn2').addEventListener('click', () => {
+  UI.audio.pickupCardSound.play();
+
   ws.send(
     JSON.stringify({
       type: 'pickUp',
     }),
   );
+
   if (document.getElementById('btn3').classList.value.includes('selected'))
     document.getElementById('btn3').classList.remove('selected');
   Funcs.toggleButtons();
 });
 
 document.getElementById('btn3').addEventListener('click', () => {
-  // const dynamicKey = `player${game.state}`;
-  // game.players[dynamicKey].twoCards = true;
+  UI.audio.buttonSound.play();
   document.getElementById('btn3').classList.add('selected');
+
   Funcs.showAlert(
     'success',
     'TIP: Choose one of the cards of which you have two, then both cards will be played.',
   );
+
   ws.send(JSON.stringify({ type: 'playTwoCardsIsOn' }));
 });
 

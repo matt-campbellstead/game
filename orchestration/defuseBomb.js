@@ -62,7 +62,6 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
       logger.error(`Bomb input failed (defuseBomb): ${err}`);
       console.error(`Bomb input failed (defuseBomb): ${err}`);
     });
-
   return;
 };
 

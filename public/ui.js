@@ -48,4 +48,52 @@ const html = {
   errorMsgHtml: "<div class='error--text'><h2>%ERRMESSAGE%</h2></div>",
 };
 
-export { title, gameplay, lobby, events, colourArr, html };
+const audio = {
+  backgroundMusic: new Audio(
+    '/assets/pineapplemusic-the-rhyme-comedy-169641.mp3',
+  ),
+  startTurnSound: new Audio(
+    '/assets/olivia_parker-notification-sounds-modern-and-clean-demo-310469.mp3',
+  ),
+  playCardSound: new Audio(
+    '/assets/oxidvideos-placing-playing-card-522514.mp3',
+  ),
+  buttonSound: new Audio(
+    '/assets/vadim_makes_sound-soft-app-button-tap-sound-2-547872 (1).mp3',
+  ),
+  pickupCardSound: new Audio(
+    '/assets/oxidvideos-taking-playing-card-2-522516.mp3',
+  ),
+  nopeSound: new Audio('/assets/freesound_community-wrong-47985.mp3'),
+  winnerSound: new Audio('/assets/freesound_community-clapping-106694.mp3'),
+  explosionSound: new Audio(
+    '/assets/universfield-cartoon-explosion-567193.mp3',
+  ),
+  loserSound: new Audio('/assets/universfield-fail-trumpet-02-383962.mp3'),
+  shufflingSound: new Audio(
+    '/assets/oxidvideos-shuffling-deck-of-cards-522518.mp3',
+  ),
+  favourSound: new Audio(
+    '/assets/freesound_gamestudio-material-buy-success-394517.mp3',
+  ),
+  attackSound: new Audio(
+    '/assets/daviddumaisaudio-sword-slash-and-swing-185432.mp3',
+  ),
+  skipSound: new Audio('/assets/dragon-studio-simple-whoosh-382724.mp3'),
+  seeingFutureSound: new Audio(
+    '/assets/universfield-magic-spell-03-242245.mp3',
+  ),
+  stealSound: new Audio('/assets/universfield-fail-trombone-229173.mp3'),
+};
+
+audio.backgroundMusic.volume = 0.2;
+audio.nopeSound.volume = 0.2;
+audio.startTurnSound.volume = 0.7;
+audio.shufflingSound.volume = 0.4;
+audio.seeingFutureSound.volume = 0.2;
+audio.skipSound.volume = 0.2;
+audio.attackSound.volume = 0.1;
+audio.favourSound.volume = 0.2;
+audio.stealSound.volume = 0.2;
+
+export { title, gameplay, lobby, events, colourArr, html, audio };

@@ -43,6 +43,16 @@ body {
   display: flex;
   justify-content: center;
 } */
+.audio-icon-box {
+  display: flex;
+  justify-content: center;
+}
+
+.audio-icon {
+  height: 1.5rem;
+  cursor: pointer;
+  animation: none; /*pulse 1s linear infinite;*/
+}
 
 .lobby-title {
   display: flex;
@@ -143,7 +153,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .formBox,
@@ -294,6 +304,7 @@ body {
 }
 
 #game-end-box {
+  margin: 5rem;
   display: flex;
   align-items: center;
 }
@@ -571,6 +582,35 @@ body {
   100% {
     transform: scaleX(0);
     transform-origin: right;
+  }
+}
+
+.credits {
+  padding: 1.7rem;
+  font-size: 0.6rem;
+  color: whitesmoke;
+}
+
+/* -------- Game winner/Game loser --- */
+.animated-img-box {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+
+  font-size: 6rem;
+}
+.animated-award,
+.animated-bomb {
+  display: inline-block;
+  animation: none;
+}
+
+@keyframes flyUp {
+  from {
+    transform: translateY(0%);
+  }
+  to {
+    transform: translateY(-200vw);
   }
 }
 
