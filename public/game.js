@@ -287,7 +287,7 @@ ws.onmessage = (event) => {
 
   if (message.type === 'announcement') {
     if (message.msg.includes('NOPED')) UI.audio.nopeSound.play();
-    if (message.msg.includes('FAVOUR')) UI.audio.favourSound.play();
+    if (message.msg.includes('favour')) UI.audio.favourSound.play();
     if (message.msg.includes('stole')) UI.audio.stealSound.play();
   }
 

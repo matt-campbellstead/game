@@ -72,7 +72,7 @@ const nopePlay = async function (gameRoom, ws, card, msg, cardMessages) {
       nopePlayerWsAll.forEach((ws) =>
         privateMessage(ws, { type: 'nopeClear' }),
       );
-      //TODO:
+
       // Send update to active nopePlayer (the one that responded 'yes' to the nope prompt)
       privateMessage(nopeData.nopePlayerWs, {
         type: 'nopePlayer',

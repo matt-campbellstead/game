@@ -52,7 +52,6 @@ const favourPlay = function (gameRoom, ws, playObj, msg, cardMessages) {
       gameRoom.clearUpdateObject();
 
       // Tell all clients
-      //TODO: include 'favour' in message
       broadcastRoom(players, {
         type: 'announcement',
         msg: `${cardMessages.getGenericMsg(game.players[dynamicKey].name, 'favour')} (obtained a favour from ${victim.name}).`,
