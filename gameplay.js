@@ -223,6 +223,7 @@ class GamePlay {
     );
     // Set current card as equal to the element at that index in the array
     const currentCard = currentPlayer.hand[cardIndex];
+    //TODO: put a big error catching if statement that returns an object with data if the 'currentCard' is undefined
 
     if (currentPlayer.twoCards === true) {
       const twoCardsData = this.playTwoCards(currentPlayer, cardName);

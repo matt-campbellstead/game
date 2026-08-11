@@ -15,6 +15,8 @@ const { EventEmitter } = require('stream');
 process.on('uncaughtException', (err) => {
   console.log('Uncaught exception! Shutting down...');
   console.error(err.name, err.message, err.stack);
+  if (wss.clients)
+    wss.clients.forEach((ws) => ws.close(1011, 'Something went wrong!'));
   process.exit(1);
 });
 
@@ -34,17 +36,18 @@ const gameRoomsLimit = new EventEmitter();
 let isAcceptingConnections = true;
 
 const interval = setInterval(() => {
-  wss.clients.forEach((ws, i) => {
+  wss.clients.forEach((ws) => {
     if (!ws.isAlive) {
       console.log(
-        `Zombie connection: wss clients at index ${i}: connection terminated`,
+        `🧟‍♂️ Zombie connection: wss clients: connection terminated`,
+        ws,
       );
       return ws.terminate();
     }
     ws.isAlive = false;
     ws.ping();
   });
-}, 30000);
+}, 25000);
 
 wss.on('connection', (ws, req) => {
   ws.isAlive = true;
@@ -59,7 +62,7 @@ wss.on('connection', (ws, req) => {
     gameRoomsLimit.emit('connectionLimit');
   }
   // ---- server-side rate limiting
-  const ip = req.socket.remoteAddress;
+  const ip = req.socket.remoteAddress; //req.headers['x-forwarded-for'].split(',')[0].trim();
   const count = connectionCounts.get(ip) || 0;
 
   if (process.env.NODE_ENV === 'production') {
@@ -72,27 +75,47 @@ wss.on('connection', (ws, req) => {
   connectionCounts.set(ip, count + 1);
   // ----
 
-  console.log(`client connected from ${req.socket.remoteAddress}`);
-
-  matchMaker.clientCounter++;
-  let clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
-  let currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
-
-  if (matchMaker.clientCounter <= 5) {
-    currentGameRoom.setPlayer(clientId, ws);
-  }
-
-  if (matchMaker.clientCounter > 5) {
-    matchMaker.makeNewRoom();
-    currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
-    clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
-    currentGameRoom.setPlayer(clientId, ws);
-    [...matchMaker.gameRooms].forEach((map) => map[1].printToConsole());
-  }
+  console.log(
+    // `client connected from ${req.headers['x-forwarded-for'].split(',')[0].trim()}`,
+    `client connected from ${req.socket.remoteAddress}`,
+  );
 
   ws.on('pong', () => {
     ws.isAlive = true;
   });
+
+  let currentGameRoom;
+  let clientId;
+
+  if (!matchMaker.backfill) {
+    matchMaker.clientCounter++;
+    clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
+    currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
+
+    if (matchMaker.clientCounter <= 5) {
+      currentGameRoom.setPlayer(clientId, ws);
+    }
+
+    if (matchMaker.clientCounter > 5) {
+      matchMaker.makeNewRoom();
+      currentGameRoom = matchMaker.gameRooms.get(matchMaker.roomId);
+      clientId = `player${matchMaker.clientCounter}-${crypto.randomUUID()}`;
+      currentGameRoom.setPlayer(clientId, ws);
+      [...matchMaker.gameRooms].forEach((map) => map[1].printToConsole());
+    }
+  }
+
+  if (matchMaker.backfill) {
+    currentGameRoom = matchMaker.gameRooms.get(matchMaker.backfillRoomId);
+    console.log('current game room on backfill mode is: ', currentGameRoom.id);
+
+    matchMaker.backfillFunction(currentGameRoom, ws);
+
+    if (currentGameRoom.players.size === 5) {
+      console.log('Backfill mode is now OFF');
+      matchMaker.toggleBackfill();
+    }
+  }
 
   ws.on('message', async (msg) => {
     const message = JSON.parse(msg);
@@ -106,18 +129,31 @@ wss.on('connection', (ws, req) => {
     });
 
     let currentMessageRoom = matchMaker.gameRooms.get(currentMessageOrigin);
+    // TODO: if (message.type === 'gameWon'){} ... change currentMessageRoom.status to 2
+    if (message.type === 'gameWon') {
+      currentMessageRoom.status = 2;
+      setTimeout(
+        () =>
+          broadcastRoom(currentMessageRoom.players, {
+            type: 'announcement',
+            msg: 'Rematch voting begins now!',
+          }),
+        2500,
+      ); //TODO: send message to display rematch voting UI
+    }
 
     if (message.type === 'name') {
-      // Using the above logic, use the corresponding gameroom methods
-      // i.e. gameRooms.get('gameRoom1').registerPlayers(message);
       let currentPlayer;
       for (const [key, value] of [...currentMessageRoom.players.entries()]) {
         if (value === ws) currentPlayer = key;
       }
       currentMessageRoom.registerPlayers(message, currentPlayer);
 
-      if (Object.keys(currentMessageRoom.game.players).length === 5)
+      if (Object.keys(currentMessageRoom.game.players).length === 5) {
         initFunction(currentMessageRoom.game, currentMessageRoom.players);
+        //TODO: change currentMessageRoom.status to 1
+        currentMessageRoom.status = 1;
+      }
     }
 
     try {
@@ -130,8 +166,9 @@ wss.on('connection', (ws, req) => {
       console.error(`${message.string} ${message.err}`);
   });
 
-  ws.on('close', () => {
+  ws.on('close', (code, reason) => {
     // Does the game need to stop if a player leaves prematurely???
+    console.log(`Code: ${code}`);
     let currentMessageOrigin = null;
 
     [...matchMaker.gameRooms].forEach((room) => {
@@ -156,9 +193,47 @@ wss.on('connection', (ws, req) => {
         msg: `${currentMessageRoom.game.players[playerOut[0].split('-')[0]] ? currentMessageRoom.game.players[playerOut[0].split('-')[0]].name : playerOut[0].split('-')[0]} has left the game`,
       });
 
-      console.log(`client disconnected: ${clientId}`);
+      console.log(
+        `client disconnected: ${currentMessageRoom.game.players[playerOut[0].split('-')[0]]}`,
+      );
 
       currentMessageRoom.players.delete(playerOut[0]);
+
+      //TODO: if currentMessageRoom.status === 0 ... current game hasn't yet started; put clients into new game room
+      // if currentMessageRoom.status === 1 ... make sure player leaving doesn't disrupt the current game
+      if (currentMessageRoom.status === 0) {
+        if (!matchMaker.backfill) {
+          matchMaker.toggleBackfill();
+          console.log('Backfill mode is now ON');
+        }
+        matchMaker.backfillRoomId = currentMessageRoom.id;
+      }
+      if (
+        currentMessageRoom.status === 1 &&
+        currentMessageRoom.players.size > 1
+      ) {
+        const playerNumber = Number(
+          currentMessageRoom.game.players[playerOut[0].split('-')[0]].slice(-1),
+        );
+        console.log('player number is: ', playerNumber);
+        if (currentMessageRoom.game.state === playerNumber) {
+          currentMessageRoom.game.turnPass();
+          broadcastRoom(currentMessageRoom.players, {
+            type: 'announcement',
+            msg: 'Player has left, but play continues!',
+          });
+        }
+      }
+      if (
+        currentMessageRoom.status === 1 &&
+        currentMessageRoom.players.size <= 1
+      ) {
+      }
+      if (currentMessageRoom.status === 2) {
+        [...currentMessageRoom.players.values()].forEach((ws) =>
+          ws.close(1000, 'The game is over'),
+        );
+      }
     } else
       console.log(`client disconnected: ${clientId} (inside else statement)`);
 

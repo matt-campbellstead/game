@@ -7,7 +7,7 @@ import {
 } from './store.js';
 
 import { getAudioBoolean, toggleAudioBoolean } from './store.js';
-import { audio } from './ui.js';
+import { audio, html } from './ui.js';
 
 const hideAlert = () => {
   const el = document.querySelector('.alert');
@@ -106,6 +106,12 @@ const toggleMusic = () => {
   }
 };
 
+const getClosingMsg = (strHeading, strMessage) => {
+  const str1 = html.errorHeadingHtml.replace('%ERRHEADING%', strHeading);
+  const str2 = html.errorMsgHtml.replace('%ERRMESSAGE%', strMessage);
+  return [str1, str2];
+};
+
 export {
   showAlert,
   wait,
@@ -115,4 +121,5 @@ export {
   attachCardListeners,
   nopeInputGetter,
   toggleMusic,
+  getClosingMsg,
 };

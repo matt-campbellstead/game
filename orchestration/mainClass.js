@@ -22,12 +22,14 @@ class GameRoom {
     // send the player their hands etc.
   };
   cardMessages;
+  status;
 
   constructor(game) {
     this.id = `gameRoom${++GameRoom.count}`;
     this.game = game;
     this.players = new Map();
     this.cardMessages = new CardMessages();
+    this.status = 0;
   }
 
   printToConsole() {

@@ -22,34 +22,60 @@ ws.onclose = (event) => {
   let displayErrorHeading;
   let displayErrorMsg;
 
-  if (event.code === 1008) {
-    displayErrorHeading = UI.html.errorHeadingHtml.replace(
-      '%ERRHEADING%',
-      'Server is closed',
-    );
-    displayErrorMsg = UI.html.errorMsgHtml.replace(
-      '%ERRMESSAGE%',
-      'Please try again later.',
-    );
-  } else if (event.code === 1001) {
-    displayErrorHeading = UI.html.errorHeadingHtml.replace(
-      '%ERRHEADING%',
-      'Server shutting down',
-    );
-    displayErrorMsg = UI.html.errorMsgHtml.replace(
-      '%ERRMESSAGE%',
-      'The server will be up and running again shortly.',
-    );
-  } else {
-    displayErrorHeading = UI.html.errorHeadingHtml.replace(
-      '%ERRHEADING%',
-      'Something went wrong :(',
-    );
-    displayErrorMsg = UI.html.errorMsgHtml.replace(
-      '%ERRMESSAGE%',
-      'Please come back again later.',
-    );
+  switch (event.code) {
+    case 1000: {
+      [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
+        'Game closed',
+        'Thank you for joining. To join another game please revisit the start page',
+      );
+    }
+    case 1001: {
+      [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
+        'Server shutting down',
+        'The server will be up and running again shortly.',
+      );
+    }
+    case 1008: {
+      [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
+        'Server is closed',
+        'Please try again later.',
+      );
+    }
+    case 1011: {
+      [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
+        'Something went wrong :(',
+        'Please come back again later.',
+      );
+    }
   }
+  // if (event.code === 1008) {
+  //   displayErrorHeading = UI.html.errorHeadingHtml.replace(
+  //     '%ERRHEADING%',
+  //     'Server is closed',
+  //   );
+  //   displayErrorMsg = UI.html.errorMsgHtml.replace(
+  //     '%ERRMESSAGE%',
+  //     'Please try again later.',
+  //   );
+  // } else if (event.code === 1001) {
+  //   displayErrorHeading = UI.html.errorHeadingHtml.replace(
+  //     '%ERRHEADING%',
+  //     'Server shutting down',
+  //   );
+  //   displayErrorMsg = UI.html.errorMsgHtml.replace(
+  //     '%ERRMESSAGE%',
+  //     'The server will be up and running again shortly.',
+  //   );
+  // } else {
+  //   displayErrorHeading = UI.html.errorHeadingHtml.replace(
+  //     '%ERRHEADING%',
+  //     'Something went wrong :(',
+  //   );
+  //   displayErrorMsg = UI.html.errorMsgHtml.replace(
+  //     '%ERRMESSAGE%',
+  //     'Please come back again later.',
+  //   );
+  // }
 
   document
     .querySelector('.title-box')
@@ -435,6 +461,8 @@ ws.onmessage = (event) => {
     'success',
     'You WIN! You are full of greatness. Good job, buddy!',
   );
+
+  if (message.type === 'winner') ws.send(JSON.stringify({ type: 'gameWon' }));
 
   if (message.type === 'devData') console.log(message);
 };
