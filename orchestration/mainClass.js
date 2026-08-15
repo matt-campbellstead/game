@@ -23,6 +23,8 @@ class GameRoom {
   };
   cardMessages;
   status;
+  voteCount;
+  winners;
 
   constructor(game) {
     this.id = `gameRoom${++GameRoom.count}`;
@@ -30,10 +32,14 @@ class GameRoom {
     this.players = new Map();
     this.cardMessages = new CardMessages();
     this.status = 0;
+    this.voteCount = 0;
+    //TODO:
+    this.winners = [];
   }
 
   printToConsole() {
     console.log(`Displaying ${this.id}...`);
+    padAndPrintStr(`room status: ${this.status}`, 5);
     padAndPrintStr('game players:', 5);
 
     const playersObject = this.game.players;
@@ -99,11 +105,18 @@ class GameRoom {
       );
       if (nopeBoolean) return;
       // -- NO NOPE: PLAY CONTINUES ----
-
-      const playObj = this.game.turnPlay(card, this.cardMessages);
+      let playObj;
+      try {
+        playObj = this.game.turnPlay(card, this.cardMessages);
+      } catch (err) {
+        console.error(err);
+      }
 
       let dynamicKey = `player${this.game.state}`;
-      let currentWs = [...this.players.values()][this.game.state - 1];
+      let currentWs;
+      for (const [key, value] of [...this.players.entries()]) {
+        if (key.includes(`player${this.game.state}`)) currentWs = value;
+      }
 
       this.#updateObject.player = this.game.players[dynamicKey];
 

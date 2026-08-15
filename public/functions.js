@@ -4,6 +4,7 @@ import {
   getInputString,
   getNope,
   setNope,
+  getVote,
 } from './store.js';
 
 import { getAudioBoolean, toggleAudioBoolean } from './store.js';
@@ -90,6 +91,14 @@ const nopeInputGetter = () => {
   });
 };
 
+const voteInputGetter = () => {
+  return new Promise((res) => {
+    setTimeout(() => {
+      res(getVote());
+    }, 30000);
+  });
+};
+
 const toggleMusic = () => {
   if (!getAudioBoolean()) {
     document.querySelector('.audio-icon').src = '/assets/sound-icon-png-13.png';
@@ -122,4 +131,5 @@ export {
   nopeInputGetter,
   toggleMusic,
   getClosingMsg,
+  voteInputGetter,
 };

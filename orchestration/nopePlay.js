@@ -1,22 +1,27 @@
 const { privateMessage, broadcastRoom } = require('../utils/messaging');
-const { callToNope } = require('../utils/callToNope');
+const { callToNope } = require('../utils/getInputWrappers');
 
 const nopePlay = async function (gameRoom, ws, card, msg, cardMessages) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
-  let currentWs = [...players.values()][game.state - 1];
+  let playerWs;
+  for (const [key, value] of [...players.entries()]) {
+    if (key.includes(dynamicKey)) playerWs = value;
+  }
 
   let nopePlayerWsAll;
   let nopePlayerWs;
   let nope;
   let nopePromiseArray = [];
 
-  const nopePlayers = Object.keys(game.players).filter(
-    (obj) =>
-      game.players[obj].hand.some((card) => card.name === 'Nope') &&
-      game.players[obj].alive === true,
-  );
+  const nopePlayers = Object.keys(game.players)
+    .filter(
+      (obj) =>
+        game.players[obj].hand.some((card) => card.name === 'Nope') &&
+        game.players[obj].alive === true,
+    )
+    .sort();
   // Except the current player (they will not nope themselves)
   nopePlayers.forEach((player) => {
     let playerIndex;
@@ -28,22 +33,22 @@ const nopePlay = async function (gameRoom, ws, card, msg, cardMessages) {
   });
   // Send UI prompt to the current player to trigger countdown UI
   if (nopePlayers.length > 0)
-    privateMessage(currentWs, { type: 'nopeCountdown' });
+    privateMessage(playerWs, { type: 'nopeCountdown' });
 
-  nopePlayerWsAll = [...players.keys()]
+  nopePlayerWsAll = [...players.entries()]
     .map((el) => {
       for (const player of nopePlayers) {
-        if (el.includes(player)) return players.get(el);
+        if (el[0].includes(player)) return [el[0], el[1]];
       }
     })
     .filter((el) => el);
 
-  nopePlayerWsAll.forEach((el, index) => {
-    privateMessage(el, {
+  nopePlayerWsAll.forEach((el) => {
+    privateMessage(el[1], {
       type: 'nope',
       msg: `${game.players[dynamicKey].name} is trying to play a ${card}...`,
     });
-    nopePromiseArray.push(callToNope(el, nopePlayers[index], msg));
+    nopePromiseArray.push(callToNope(el[1], el[0].split('-')[0], msg));
   });
 
   try {
@@ -100,7 +105,7 @@ const nopePlay = async function (gameRoom, ws, card, msg, cardMessages) {
 
       // Send update object to nope victim
       gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
-      privateMessage(currentWs, gameRoom.getUpdateObject());
+      privateMessage(playerWs, gameRoom.getUpdateObject());
       gameRoom.clearUpdateObject();
 
       return true;

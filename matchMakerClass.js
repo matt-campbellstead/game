@@ -1,5 +1,8 @@
 const { GamePlay } = require('./gameplay');
 const GameRoom = require('./orchestration/mainClass');
+const CardMessages = require('./utils/cardMessages');
+const { callToVote } = require('./utils/getInputWrappers');
+const { initFunction } = require('./orchestration/initialise');
 
 class MatchMaker {
   clientCounter;
@@ -7,7 +10,7 @@ class MatchMaker {
   roomCounter;
   roomId;
   backfill;
-  backfillRoomId;
+  backfillRooms;
 
   constructor() {
     this.clientCounter = 0;
@@ -16,7 +19,7 @@ class MatchMaker {
     this.gameRooms = new Map();
     this.gameRooms.set(this.roomId, new GameRoom(new GamePlay()));
     this.backfill = false;
-    this.backfillRoomId = null;
+    this.backfillRooms = [];
   }
 
   makeNewRoom() {
@@ -41,11 +44,8 @@ class MatchMaker {
       if (Number(currentPlayers[0].slice(6, 7)) > 1) {
         const difference = Number(currentPlayers[0].slice(6, 7)) - 1;
 
-        //this.backfillMap.set(`player${difference}-${crypto.randomUUID()}`, ws);
         gameRoom.setPlayer(`player${difference}-${crypto.randomUUID()}`, ws);
-        console.log(
-          `Client connected at backfill stage1: player${difference}-/randomID/`,
-        );
+
         return;
       }
       currentPlayers = Array.from(gameRoom.players.keys()).sort();
@@ -53,9 +53,7 @@ class MatchMaker {
       // check for a player5 and if not, put one in
       const player5Bool = currentPlayers.some((el) => el.includes('player5'));
       if (!player5Bool) {
-        //this.backfillMap.set(`player5-${crypto.randomUUID()}`, ws);
         gameRoom.setPlayer(`player5-${crypto.randomUUID()}`, ws);
-        console.log(`Client connected at backfill stage2: player5-/randomID`);
         return;
       }
       currentPlayers = Array.from(gameRoom.players.keys()).sort();
@@ -65,16 +63,9 @@ class MatchMaker {
         if (i === 0) continue;
         lastIndex = currentPlayers[i - 1];
         if (Number(key.slice(6, 7)) - Number(lastIndex.slice(6, 7)) > 1) {
-          // this.backfillMap.set(
-          //   `player${Number(key.slice(6, 7) - 1)}-${crypto.randomUUID()}`,
-          //   ws,
-          // );
           gameRoom.setPlayer(
             `player${Number(key.slice(6, 7) - 1)}-${crypto.randomUUID()}`,
             ws,
-          );
-          console.log(
-            `Client connected at backfill stage3: player${Number(key.slice(6, 7) - 1)}-/randomID`,
           );
           return;
         }
@@ -82,38 +73,47 @@ class MatchMaker {
     }
   }
 
-  /**
-       * old code
-      let playerVariable;
-  
-      while (currentGameRoom.players.size < 5) {
-        const currentPlayers = Array.from(currentGameRoom.players.keys());
-        console.log(currentPlayers);
-        for (const [i, value] of currentPlayers.entries()) {
-          if (!value.includes(`player${i + 1}`)) {
-            console.log(`${value} does not include 'player${i + 1}'`);
-            playerVariable = `player${i + 1}`;
-            break;
-          }
-        }
-        if (!playerVariable) playerVariable = 'player5';
-  
-        console.log(playerVariable);
-        clientId = `${playerVariable}-${crypto.randomUUID()}`;
-        currentGameRoom.setPlayer(clientId, ws);
-        console.log(currentGameRoom.players.keys());
-      } */
+  async rematchVote(gameRoom, msg) {
+    let votersWs = [...gameRoom.players.values()];
+    let promiseArray = [];
 
-  // evaluateRooms() {
-  //   const dynamicKey = `gameRoom${this.roomCounter}`;
-  //   const lastRoom = this.gameRooms.get(dynamicKey);
-  //   // if (lastRoom.status === 0 && lastRoom.players.size === 5)
-  //   //    return false;
-  //   // if (lastRoom.status === 0 && lastRoom.players.size < 5) return true;
-  //   if (lastRoom.status === 0)
-  //     return lastRoom.players.size === 5 ? false : true;
-  //   if (lastRoom.status === 1 || lastRoom.status === 2) return false;
-  // }
+    votersWs.forEach((ws) => promiseArray.push(callToVote(msg, ws)));
+
+    try {
+      const voteData = await Promise.all(promiseArray);
+      console.log(voteData);
+      if (voteData) return true;
+    } catch (err) {
+      console.log(err, 'Not all players voted for a rematch');
+    }
+  }
+
+  rematchInit(gameRoom) {
+    console.log('----- STARTING THE REMATCH - GameRoom: ', gameRoom.id);
+    // player reset fields: alive, hand, extraTurns
+    const playersObjects = gameRoom.game.players;
+    Object.keys(playersObjects).forEach((key) => {
+      playersObjects[key].alive = true;
+      playersObjects[key].hand = [];
+      playersObjects[key].extraTurns = 0;
+    });
+
+    // delete state stored in memory that will no longer be needed
+    delete gameRoom.game;
+    delete gameRoom.cardMessages;
+    // what needs to be reset on the client side?
+    // i.e. what does the client side look like at the start of a new game?
+    // reset game state back to the initialising stage
+    gameRoom.state = 0;
+    gameRoom.game = new GamePlay();
+    gameRoom.cardMessages = new CardMessages();
+    gameRoom.game.players = playersObjects;
+    initFunction(gameRoom.game, gameRoom.players);
+  }
+  //TODO: refactor into these methods
+  handleNewConnection() {}
+  handleGameWon() {}
+  handlePlayerOut() {}
 }
 
 module.exports = MatchMaker;

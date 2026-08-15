@@ -10,4 +10,15 @@ const callToNope = (nopePlayerWs, clientKey, msg) => {
     });
 };
 
-module.exports = { callToNope };
+const callToVote = (msg, ws) => {
+  return getInput(msg, 'sentVote', ws)
+    .then((data) => {
+      console.log('data in callToVote()');
+      if (data === true) return data;
+    })
+    .catch((err) => {
+      throw err;
+    });
+};
+
+module.exports = { callToNope, callToVote };

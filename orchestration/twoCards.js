@@ -6,9 +6,12 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
-  let currentWs = [...players.values()][game.state - 1];
+  let playerWs;
+  for (const [key, value] of [...players.entries()]) {
+    if (key.includes(`player${game.state}`)) playerWs = value;
+  }
 
-  privateMessage(currentWs, playObj);
+  privateMessage(playerWs, playObj);
 
   let victim;
   let victimDynamicKey;
@@ -38,7 +41,7 @@ const twoCardsPlay = function (gameRoom, ws, playObj, msg) {
 
       // Update hand for current player
       gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
-      privateMessage(currentWs, gameRoom.getUpdateObject());
+      privateMessage(playerWs, gameRoom.getUpdateObject());
       gameRoom.clearUpdateObject();
       // Also send to the victim so they see their card disappear!
       gameRoom.setUpdateObjectPlayer(victim);

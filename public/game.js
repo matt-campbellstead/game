@@ -26,57 +26,39 @@ ws.onclose = (event) => {
     case 1000: {
       [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
         'Game closed',
-        'Thank you for joining. To join another game please revisit the start page',
+        'Thank you for playing. To join another game please revisit the start page',
       );
+      break;
     }
     case 1001: {
       [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
         'Server shutting down',
         'The server will be up and running again shortly.',
       );
+      break;
+    }
+    case 1006: {
+      [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
+        'Something went very wrong! :( :(',
+        'Please come back again later.',
+      );
+      break;
     }
     case 1008: {
       [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
         'Server is closed',
         'Please try again later.',
       );
+      break;
     }
     case 1011: {
       [displayErrorHeading, displayErrorMsg] = Funcs.getClosingMsg(
         'Something went wrong :(',
         'Please come back again later.',
       );
+      break;
     }
   }
-  // if (event.code === 1008) {
-  //   displayErrorHeading = UI.html.errorHeadingHtml.replace(
-  //     '%ERRHEADING%',
-  //     'Server is closed',
-  //   );
-  //   displayErrorMsg = UI.html.errorMsgHtml.replace(
-  //     '%ERRMESSAGE%',
-  //     'Please try again later.',
-  //   );
-  // } else if (event.code === 1001) {
-  //   displayErrorHeading = UI.html.errorHeadingHtml.replace(
-  //     '%ERRHEADING%',
-  //     'Server shutting down',
-  //   );
-  //   displayErrorMsg = UI.html.errorMsgHtml.replace(
-  //     '%ERRMESSAGE%',
-  //     'The server will be up and running again shortly.',
-  //   );
-  // } else {
-  //   displayErrorHeading = UI.html.errorHeadingHtml.replace(
-  //     '%ERRHEADING%',
-  //     'Something went wrong :(',
-  //   );
-  //   displayErrorMsg = UI.html.errorMsgHtml.replace(
-  //     '%ERRMESSAGE%',
-  //     'Please come back again later.',
-  //   );
-  // }
-
   document
     .querySelector('.title-box')
     .insertAdjacentHTML('afterend', displayErrorHeading);
@@ -184,6 +166,8 @@ ws.onmessage = (event) => {
 
   if (message.type === 'init') {
     playerId = message.player.playerId;
+    document.getElementById('game-end-title').classList.add('hidden');
+    UI.events.voteCount.classList.add('hidden');
     UI.lobby.lobbyTitle.classList.add('hidden');
     UI.lobby.loadingText.classList.add('hidden');
     UI.lobby.loadingTextReady.style.opacity = 1;
@@ -262,8 +246,6 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'updateHand') {
-    // console.log(message.msg);
-    // Funcs.showAlert('success', message.msg);
     // If there is a hand displayed, clear it
     if (UI.gameplay.cardsBox) UI.gameplay.cardsBox.textContent = '';
 
@@ -439,6 +421,97 @@ ws.onmessage = (event) => {
         document.querySelector('.countdown-box').style.opacity = 0;
       });
   }
+
+  if (message.type === 'rematchVote') {
+    UI.events.votingBox.classList.remove('hidden');
+    UI.events.votingCountBox.classList.remove('hidden');
+
+    setTimeout(() => {
+      Funcs.wait(1)
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '10...';
+          return Funcs.wait(1);
+        })
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '9...';
+          return Funcs.wait(1);
+        })
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '8...';
+          return Funcs.wait(1);
+        })
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '7...';
+          return Funcs.wait(1);
+        })
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '6...';
+          return Funcs.wait(1);
+        })
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '5...';
+          return Funcs.wait(1);
+        })
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '4...';
+          return Funcs.wait(1);
+        })
+        .then(() => {
+          document.querySelector('.countdown-text.vote-text').textContent =
+            '3...';
+          return Funcs.wait(1);
+        })
+        .then(
+          () =>
+            (document.querySelector('.countdown-text.vote-text').textContent =
+              '2...'),
+        )
+        .catch((err) =>
+          ws.send(
+            JSON.stringify({
+              type: 'error',
+              string: '(vote) countdown function error:',
+              err,
+            }),
+          ),
+        );
+    }, 20000);
+
+    Funcs.voteInputGetter()
+      .then(() => {
+        ws.send(
+          JSON.stringify({
+            type: 'sentVote',
+            data: Store.getVote(),
+          }),
+        );
+      })
+      .catch((err) => {
+        ws.send(
+          JSON.stringify({
+            type: 'error',
+            string: 'Vote getter function error:',
+            err,
+          }),
+        );
+      })
+      .finally(() => {
+        document.getElementById('voting-box').classList.add('hidden');
+        document.getElementById('vote-btn').classList.remove('selected');
+
+        Store.setVote(false);
+      });
+  }
+
+  if (message.type === 'currentVoteCount')
+    UI.events.voteCount.textContent = `${message.data}/5`;
 
   receiveMsg('endTurn');
   receiveMsg('turnPass');
@@ -741,4 +814,15 @@ document.getElementById('favour-btn2').addEventListener('click', () => {
 document.getElementById('nope-btn1').addEventListener('click', function () {
   this.classList.add('selected');
   Store.setNope(true);
+});
+
+document.getElementById('vote-btn').addEventListener('click', function () {
+  this.classList.add('selected');
+  Store.setVote(true);
+
+  ws.send(
+    JSON.stringify({
+      type: 'voteCount',
+    }),
+  );
 });

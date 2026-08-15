@@ -4,7 +4,10 @@ const skipPlay = function (gameRoom, ws, playObj) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
-  let currentWs = [...players.values()][game.state - 1];
+  let playerWs;
+  for (const [key, value] of [...players.entries()]) {
+    if (key.includes(`player${game.state}`)) playerWs = value;
+  }
 
   // Current player is using Skip as a defense against an Attack
   if (playObj.mode === 'defense') {
@@ -13,7 +16,7 @@ const skipPlay = function (gameRoom, ws, playObj) {
       'You have played the skip card - your turn has automatically ended.',
     );
 
-    privateMessage(currentWs, gameRoom.getUpdateObject());
+    privateMessage(playerWs, gameRoom.getUpdateObject());
 
     gameRoom.clearUpdateObject();
   } else if (playObj.mode === 'normal') {
@@ -25,11 +28,11 @@ const skipPlay = function (gameRoom, ws, playObj) {
       'You have played the skip card - your turn has automatically ended.',
     );
 
-    privateMessage(currentWs, gameRoom.getUpdateObject());
+    privateMessage(playerWs, gameRoom.getUpdateObject());
 
     gameRoom.clearUpdateObject();
 
-    privateMessage(currentWs, {
+    privateMessage(playerWs, {
       type: 'endTurn',
       mode: 'attack/skip',
     });

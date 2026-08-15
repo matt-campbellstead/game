@@ -6,9 +6,12 @@ const favourPlay = function (gameRoom, ws, playObj, msg, cardMessages) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
-  let currentWs = [...players.values()][game.state - 1];
+  let playerWs;
+  for (const [key, value] of [...players.entries()]) {
+    if (key.includes(`player${game.state}`)) playerWs = value;
+  }
 
-  privateMessage(currentWs, playObj);
+  privateMessage(playerWs, playObj);
 
   let victim;
   let victimDynamicKey;
@@ -43,7 +46,7 @@ const favourPlay = function (gameRoom, ws, playObj, msg, cardMessages) {
       gameRoom.getUpdateObject();
       gameRoom.setUpdateObjectPlayer();
       gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
-      privateMessage(currentWs, gameRoom.getUpdateObject());
+      privateMessage(playerWs, gameRoom.getUpdateObject());
       gameRoom.clearUpdateObject();
 
       // Also send to the victim so they see their card disappear!
