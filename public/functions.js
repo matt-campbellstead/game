@@ -4,10 +4,11 @@ import {
   getInputString,
   getNope,
   setNope,
+  getVote,
 } from './store.js';
 
 import { getAudioBoolean, toggleAudioBoolean } from './store.js';
-import { audio } from './ui.js';
+import { audio, html } from './ui.js';
 
 const hideAlert = () => {
   const el = document.querySelector('.alert');
@@ -90,6 +91,14 @@ const nopeInputGetter = () => {
   });
 };
 
+const voteInputGetter = () => {
+  return new Promise((res) => {
+    setTimeout(() => {
+      res(getVote());
+    }, 30000);
+  });
+};
+
 const toggleMusic = () => {
   if (!getAudioBoolean()) {
     document.querySelector('.audio-icon').src = '/assets/sound-icon-png-13.png';
@@ -106,6 +115,12 @@ const toggleMusic = () => {
   }
 };
 
+const getClosingMsg = (strHeading, strMessage) => {
+  const str1 = html.errorHeadingHtml.replace('%ERRHEADING%', strHeading);
+  const str2 = html.errorMsgHtml.replace('%ERRMESSAGE%', strMessage);
+  return [str1, str2];
+};
+
 export {
   showAlert,
   wait,
@@ -115,4 +130,6 @@ export {
   attachCardListeners,
   nopeInputGetter,
   toggleMusic,
+  getClosingMsg,
+  voteInputGetter,
 };

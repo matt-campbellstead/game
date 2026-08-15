@@ -4,7 +4,10 @@ const safeCardFunction = function (gameRoom, data) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
-  let currentWs = [...players.values()][game.state - 1];
+  let playerWs;
+  for (const [key, value] of [...players.entries()]) {
+    if (key.includes(`player${game.state}`)) playerWs = value;
+  }
 
   const announcementMsg = game.endTurn(game.players[dynamicKey]);
 
@@ -37,7 +40,7 @@ const safeCardFunction = function (gameRoom, data) {
   // Tell individual client - current player
   gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
   gameRoom.setUpdateObjectMsg(data.msg);
-  privateMessage(currentWs, gameRoom.getUpdateObject());
+  privateMessage(playerWs, gameRoom.getUpdateObject());
   gameRoom.clearUpdateObject();
 
   return;

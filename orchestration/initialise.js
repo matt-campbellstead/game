@@ -36,10 +36,11 @@ const initFunction = function (game, clients) {
   game.dealCards();
   game.shuffle(game.stack);
 
-  const playerWs = [...clients.values()];
-  playerWs.forEach((el, i) => {
-    let dynamicKey = `player${i + 1}`;
-    privateMessage(el, {
+  const playerWs = [...clients.entries()];
+  playerWs.forEach((el) => {
+    const dynamicKey = el[0].split('-')[0];
+
+    privateMessage(el[1], {
       player: game.players[dynamicKey],
       type: 'init',
       message: 'Game is initiated!',
@@ -53,8 +54,12 @@ const initFunction = function (game, clients) {
 
   const turnPassMsg = game.turnPass();
 
-  privateMessage(playerWs[game.state - 1], {
-    // this.privateMessage(this.players.get(`player-${this.game.state}`)
+  let firstPlayerWs;
+  playerWs.forEach((clientEntry) => {
+    if (clientEntry[0].includes('player1')) firstPlayerWs = clientEntry[1];
+  });
+
+  privateMessage(firstPlayerWs, {
     type: 'startTurn',
   });
 

@@ -252,6 +252,12 @@ class GamePlay {
       };
     } else {
       // Discard the card (in discard pile) and print to the console
+      if (currentPlayer.hand[cardIndex] === undefined) {
+        console.error(`Error: card is undefined! Card name: ${cardName}`);
+        console.log(currentPlayer);
+        return;
+      }
+
       currentPlayer.hand[cardIndex].discard = true;
       const catCardMsg = `${currentPlayer.name} plays ${cardName}! (Which does absolutely nothing😹)`;
 
@@ -315,17 +321,15 @@ class GamePlay {
       // But, the next player could have the 'alive' property set to FALSE (they are dead);
       // then the number must move on until it corresponds with a player with 'alive' property set to TRUE
 
-      let counter = 1; // state = 4; counter = 1; nextPlayer = player5
-      while (!nextPlayer.alive) {
-        // player5.alive = false
-        if (counter >= numberOfPlayers) {
-          // numberOfPlayers = 5
+      let counter = 1;
+      while (nextPlayer.alive === false) {
+        if (counter + this.state >= numberOfPlayers) {
           dynamicKey = 'player1';
         } else {
           counter++; // counter = 2
-          dynamicKey = `player${this.state + counter}`; // 1 + 2 = 3; player3
+          dynamicKey = `player${this.state + counter}`;
         }
-        nextPlayer = this.players[dynamicKey]; // nextPlayer = player1
+        nextPlayer = this.players[dynamicKey];
       }
 
       // Finally, the nextPlayer has been selected and is given an extra turn

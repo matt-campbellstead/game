@@ -31,6 +31,9 @@ const events = {
   bombBox: document.getElementById('bombBox'),
   gameEndContainer: document.getElementById('game-end-box'),
   gameEndTitle: document.getElementById('game-end-title'),
+  votingBox: document.getElementById('voting-box'),
+  votingCountBox: document.getElementById('voting-count-box'),
+  voteCount: document.querySelector('.voting-count-text'),
 };
 
 const colourArr = [

@@ -6,12 +6,15 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
-  let currentWs = [...players.values()][game.state - 1];
+  let playerWs;
+  for (const [key, value] of [...players.entries()]) {
+    if (key.includes(`player${game.state}`)) playerWs = value;
+  }
 
   const bombCard = data.card;
 
   // Tell current player
-  privateMessage(currentWs, {
+  privateMessage(playerWs, {
     type: 'defuseBomb',
     msg: 'You have picked up an Exploding Kitten!',
   });
@@ -34,7 +37,7 @@ const defuseBombFunction = function (gameRoom, data, msg, ws) {
       gameRoom.setUpdateObjectMsg(data.msg);
 
       // Tell current player
-      privateMessage(currentWs, gameRoom.getUpdateObject());
+      privateMessage(playerWs, gameRoom.getUpdateObject());
       gameRoom.clearUpdateObject();
 
       // End current turn and get message from function

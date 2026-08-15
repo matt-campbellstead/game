@@ -2,6 +2,7 @@ let playersData = {};
 let inputString = null;
 let nope = false;
 let audioBoolean = false;
+let vote = false;
 
 const setPlayersData = (data) => (playersData = data);
 const getPlayersData = () => playersData;
@@ -11,6 +12,8 @@ const getNope = () => nope;
 const setNope = (bool) => (nope = bool);
 const getAudioBoolean = () => audioBoolean;
 const toggleAudioBoolean = () => (audioBoolean = !audioBoolean ? true : false);
+const getVote = () => vote;
+const setVote = (bool) => (vote = bool);
 
 export {
   setPlayersData,
@@ -21,4 +24,6 @@ export {
   setNope,
   getAudioBoolean,
   toggleAudioBoolean,
+  getVote,
+  setVote,
 };

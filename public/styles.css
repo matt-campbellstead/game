@@ -161,7 +161,9 @@ body {
 #favourBox2,
 #nopeBox,
 #stealBox1,
-#stealBox2 {
+#stealBox2,
+#voting-box,
+#voting-count-box {
   margin: 5rem auto;
   padding: 1rem;
   width: max-content;

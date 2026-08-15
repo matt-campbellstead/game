@@ -4,9 +4,12 @@ const playerOutFunction = function (gameRoom, data) {
   const game = gameRoom.game;
   const players = gameRoom.players;
   let dynamicKey = `player${game.state}`;
-  let currentWs = [...players.values()][game.state - 1];
+  let playerWs;
+  for (const [key, value] of [...players.entries()]) {
+    if (key.includes(`player${game.state}`)) playerWs = value;
+  }
 
-  privateMessage(currentWs, data);
+  privateMessage(playerWs, data);
 
   broadcastRoom(players, { type: 'announcement', msg: data.msg });
 
