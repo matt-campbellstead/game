@@ -34,6 +34,9 @@ const toggleButtons = (type = true) => {
     .forEach((el) => (el.disabled = type));
 };
 
+const toggleButtonsBool = () =>
+  document.querySelector('.btn.gameplay').disabled;
+
 const displayCardIcons = (numberOfCards) => {
   let iconString = '';
   for (let i = 1; i <= numberOfCards; i++) iconString += '🃏';
@@ -121,10 +124,24 @@ const getClosingMsg = (strHeading, strMessage) => {
   return [str1, str2];
 };
 
+const resizeToFit = (textEl) => {
+  let fontSize = window.getComputedStyle(textEl).fontSize;
+
+  if (textEl.textContent.length >= 8 && textEl.textContent.length < 10)
+    textEl.style.fontSize = parseFloat(fontSize) - 5 + 'px';
+
+  if (textEl.textContent.length >= 10 && textEl.textContent.length < 13)
+    textEl.style.fontSize = parseFloat(fontSize) - 8 + 'px';
+
+  if (textEl.textContent.length >= 13 && textEl.textContent.length <= 15)
+    textEl.style.fontSize = parseFloat(fontSize) - 12 + 'px';
+};
+
 export {
   showAlert,
   wait,
   toggleButtons,
+  toggleButtonsBool,
   displayCardIcons,
   getHandLength,
   attachCardListeners,
@@ -132,4 +149,5 @@ export {
   toggleMusic,
   getClosingMsg,
   voteInputGetter,
+  resizeToFit,
 };

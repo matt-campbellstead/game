@@ -194,6 +194,10 @@ wss.on('connection', (ws, req) => {
 
       if (Object.keys(currentMessageRoom.game.players).length === 5) {
         initFunction(currentMessageRoom.game, currentMessageRoom.players);
+        broadcastRoom(currentMessageRoom.players, {
+          type: 'announcement',
+          msg: '---- GAME STARTING! ----',
+        });
         currentMessageRoom.status = 1;
       }
     }
@@ -238,7 +242,6 @@ wss.on('connection', (ws, req) => {
 
       currentMessageRoom.players.delete(playerOut[0]);
 
-      //TODO:
       // if currentMessageRoom.status === 1 ... make sure player leaving doesn't disrupt the current game
       if (currentMessageRoom.status === 0) {
         if (!matchMaker.backfill) {
@@ -260,7 +263,22 @@ wss.on('connection', (ws, req) => {
         }
       }
 
-      // TODO: if currentMessageRoom.status === 0 && currentMessageRoom.players.size < 1 ... not eligible for backfill
+      //if currentMessageRoom.status === 0 && currentMessageRoom.players.size < 1 ... no longer eligible for backfill
+      if (
+        currentMessageRoom.status === 0 &&
+        currentMessageRoom.players.size < 1
+      ) {
+        const roomIndex = matchMaker.backfillRooms.indexOf(
+          currentMessageRoom.id,
+        );
+        matchMaker.backfillRooms.splice(roomIndex, 1);
+
+        if (matchMaker.backfillRooms.length < 1) {
+          console.log('---- Backfill mode: OFF ----');
+          matchMaker.toggleBackfill();
+        }
+      }
+
       if (
         currentMessageRoom.status === 1 &&
         currentMessageRoom.players.size > 1
@@ -306,7 +324,7 @@ wss.on('connection', (ws, req) => {
               msg: 'All other players have left! Game closing...',
             });
             const lastPlayerWs = [...currentMessageRoom.players.values()][0];
-            lastPlayerWs.close(1000, 'The game is over');
+            if (lastPlayerWs) lastPlayerWs.close(1000, 'The game is over');
           },
 
           5100,

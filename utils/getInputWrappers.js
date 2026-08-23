@@ -13,7 +13,6 @@ const callToNope = (nopePlayerWs, clientKey, msg) => {
 const callToVote = (msg, ws) => {
   return getInput(msg, 'sentVote', ws)
     .then((data) => {
-      console.log('data in callToVote()');
       if (data === true) return data;
     })
     .catch((err) => {

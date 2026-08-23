@@ -40,7 +40,6 @@ class MatchMaker {
     if (gameRoom.players.size < 5) {
       currentPlayers = Array.from(gameRoom.players.keys()).sort();
 
-      //check for number 1 at 1st index
       if (Number(currentPlayers[0].slice(6, 7)) > 1) {
         const difference = Number(currentPlayers[0].slice(6, 7)) - 1;
 
@@ -81,10 +80,10 @@ class MatchMaker {
 
     try {
       const voteData = await Promise.all(promiseArray);
-      console.log(voteData);
+
       if (voteData) return true;
     } catch (err) {
-      console.log(err, 'Not all players voted for a rematch');
+      console.log('Not all players voted for a rematch');
     }
   }
 
