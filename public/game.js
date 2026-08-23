@@ -167,7 +167,7 @@ ws.onmessage = (event) => {
   if (message.type === 'init') {
     playerId = message.player.playerId;
     document.getElementById('game-end-title').classList.add('hidden');
-    UI.events.voteCount.classList.add('hidden');
+    UI.events.votingCountBox.classList.add('hidden');
     UI.lobby.lobbyTitle.classList.add('hidden');
     UI.lobby.loadingText.classList.add('hidden');
     UI.lobby.loadingTextReady.style.opacity = 1;
@@ -192,6 +192,7 @@ ws.onmessage = (event) => {
       //UI.gameplay.playerName.textContent = message.player.name;
       document.querySelector('.player-name-display--text').textContent =
         message.player.name;
+      Funcs.resizeToFit(document.querySelector('.player-name-display--text'));
 
       // If there is a hand displayed, clear it
       if (UI.gameplay.cardsBox) UI.gameplay.cardsBox.textContent = '';
@@ -220,7 +221,12 @@ ws.onmessage = (event) => {
     document
       .querySelectorAll('.player-list-name')
       .forEach((el) => (el.textContent = ''));
-
+    //TODO:
+    let maximumStringLength = Math.max(
+      ...Object.values(message.data).map((player) => player.name.length),
+    );
+    maximumStringLength += 15;
+    console.log(maximumStringLength);
     // then insert HTML
     Object.values(message.data).forEach((player) => {
       const cardIconsString = Funcs.displayCardIcons(player.hand.length);
@@ -229,11 +235,13 @@ ws.onmessage = (event) => {
           'afterbegin',
           `<li class="player-list-name">player${player.playerId}: ${player.name}☠️</li>`,
         );
-      else
+      else {
+        const playerInfoString = `player${player.playerId}: ${player.name}`;
         UI.gameplay.playerList.insertAdjacentHTML(
           'afterbegin',
-          `<li class="player-list-name">player${player.playerId}: ${player.name}${cardIconsString.padStart(30)}(x${player.hand.length})</li>`,
+          `<li class="player-list-name">${playerInfoString.padEnd(maximumStringLength, '_')}|${cardIconsString.padStart(20, '_')}(x${player.hand.length})</li>`,
         );
+      }
 
       document.querySelector('.player-list-name').style.color =
         UI.colourArr[player.playerId - 1];
@@ -241,8 +249,9 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'startTurn') {
-    Funcs.toggleButtons(false);
+    Store.toggleCurrentTurn();
     UI.audio.startTurnSound.play();
+    setTimeout(() => Funcs.toggleButtons(false), 2500);
   }
 
   if (message.type === 'updateHand') {
@@ -295,7 +304,10 @@ ws.onmessage = (event) => {
 
   if (message.type === 'announcement') {
     if (message.msg.includes('NOPED')) UI.audio.nopeSound.play();
-    if (message.msg.includes('favour')) UI.audio.favourSound.play();
+    if (message.msg.includes('favour')) {
+      if (Store.getIsCurrentTurn() === true) Funcs.toggleButtons(false);
+      UI.audio.favourSound.play();
+    }
     if (message.msg.includes('stole')) UI.audio.stealSound.play();
   }
 
@@ -304,7 +316,7 @@ ws.onmessage = (event) => {
     Funcs.showAlert('success', message.msg);
 
     UI.gameplay.movesTracker.insertAdjacentHTML(
-      'afterbegin',
+      'beforeend',
       `<li class="moves-message">${date.split(', ')[1]} // ${message.msg} //</li>`,
     );
   }
@@ -374,7 +386,8 @@ ws.onmessage = (event) => {
       })
       .finally(() => {
         document.getElementById('nopeBox').classList.add('hidden');
-        document.getElementById('nope-btn1').classList.remove('selected');
+        //document.getElementById('nope-btn1').classList.remove('selected');
+        document.getElementById('nope-btn1').disabled = false;
         document.querySelector('.countdown-text.nope-text').textContent =
           '6...';
         Store.setNope(false);
@@ -382,6 +395,7 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'nopeCountdown') {
+    Funcs.toggleButtons();
     document.querySelector('.countdown-box').style.opacity = 1;
 
     Funcs.wait(1)
@@ -403,7 +417,7 @@ ws.onmessage = (event) => {
       })
       .then(() => {
         document.querySelector('.countdown-text.play').textContent = '1...';
-        Funcs.wait(1);
+        return Funcs.wait(1);
       })
       .catch((err) =>
         ws.send(
@@ -416,6 +430,7 @@ ws.onmessage = (event) => {
       )
       .finally(() => {
         UI.audio.playCardSound.play();
+        Funcs.toggleButtons(false);
         // Reset the element and hide it
         document.querySelector('.countdown-text.play').textContent = '6...';
         document.querySelector('.countdown-box').style.opacity = 0;
@@ -504,7 +519,9 @@ ws.onmessage = (event) => {
       })
       .finally(() => {
         document.getElementById('voting-box').classList.add('hidden');
-        document.getElementById('vote-btn').classList.remove('selected');
+        //document.getElementById('vote-btn').classList.remove('selected');
+        document.getElementById('vote-btn').disabled = false;
+        UI.events.votingCountBox.classList.add('hidden');
 
         Store.setVote(false);
       });
@@ -513,13 +530,19 @@ ws.onmessage = (event) => {
   if (message.type === 'currentVoteCount')
     UI.events.voteCount.textContent = `${message.data}/5`;
 
+  if (message.type === 'endTurn') Store.toggleCurrentTurn();
+
   receiveMsg('endTurn');
   receiveMsg('turnPass');
   receiveMsg('playCard');
   receiveMsg('nopePlayer');
 
   displayUi('twoCards', 'stealBox1', 'show');
+  if (message.type === 'twoCards') Funcs.toggleButtons();
+
   displayUi('favour', 'favourBox', 'show');
+  if (message.type === 'favour') Funcs.toggleButtons();
+
   displayUi('favourVictim', 'favourBox2', 'show');
   displayUi('nope', 'nopeBox', 'show');
   displayUi('nopeClear', 'nopeBox', 'hide');
@@ -529,6 +552,7 @@ ws.onmessage = (event) => {
     'error',
     'Game Over: you are full of incendiary loser sadsauce',
   );
+
   displayEndUi(
     'winner',
     'success',
@@ -553,10 +577,10 @@ UI.lobby.lobbyForm.addEventListener('submit', function (e) {
     Funcs.showAlert('error', 'Your name cannot be empty');
     return;
   }
-  if (name.length < 3 || name.length > 10) {
+  if (name.length < 3 || name.length > 15) {
     Funcs.showAlert(
       'error',
-      'Your name must be between 3 and 10 characters in length',
+      'Your name must be between 3 and 15 characters in length',
     );
     return;
   }
@@ -738,6 +762,7 @@ document.getElementById('steal-btn2').addEventListener('click', () => {
     }),
   );
 
+  Funcs.toggleButtons(false);
   document.getElementById('stealBox1').classList.add('hidden');
   document.getElementById('stealBox2').classList.add('hidden');
   document.getElementById('btn3').classList.remove('selected');
@@ -785,6 +810,8 @@ document.getElementById('favour-btn').addEventListener('click', () => {
       data: whichPlayer,
     }),
   );
+
+  //Funcs.toggleButtons(false);
   document.getElementById('favourBox').classList.add('hidden');
 });
 
@@ -812,12 +839,14 @@ document.getElementById('favour-btn2').addEventListener('click', () => {
 });
 
 document.getElementById('nope-btn1').addEventListener('click', function () {
-  this.classList.add('selected');
+  this.disabled = true;
+  //this.classList.add('selected');
   Store.setNope(true);
 });
 
 document.getElementById('vote-btn').addEventListener('click', function () {
-  this.classList.add('selected');
+  this.disabled = true;
+  //this.classList.add('selected');
   Store.setVote(true);
 
   ws.send(

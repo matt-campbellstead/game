@@ -46,7 +46,10 @@ const nopePlay = async function (gameRoom, ws, card, msg, cardMessages) {
   nopePlayerWsAll.forEach((el) => {
     privateMessage(el[1], {
       type: 'nope',
-      msg: `${game.players[dynamicKey].name} is trying to play a ${card}...`,
+      msg:
+        game.players[dynamicKey].twoCards === true
+          ? `Thieving ${game.players[dynamicKey].name} is trying to play two ${card} cards...`
+          : `${game.players[dynamicKey].name} is trying to play a ${card}...`,
     });
     nopePromiseArray.push(callToNope(el[1], el[0].split('-')[0], msg));
   });
@@ -97,11 +100,22 @@ const nopePlay = async function (gameRoom, ws, card, msg, cardMessages) {
 
       // Remove card from the hand that nope victim was trying to play -
       //  - 'card' variable is declared at the top of function
-      cardIndex = game.players[dynamicKey].hand.findIndex(
-        (el) => el.name === card,
-      );
-      game.players[dynamicKey].hand[cardIndex].setStatus = true; // Card is now discarded
-      game.players[dynamicKey].hand.splice(cardIndex, 1);
+      const twoCardsVariable =
+        game.players[dynamicKey].twoCards === true ? 2 : 1;
+
+      for (let i = 1; i <= twoCardsVariable; i++) {
+        cardIndex = game.players[dynamicKey].hand.findIndex(
+          (el) => el.name === card,
+        );
+        game.players[dynamicKey].hand[cardIndex].setStatus = true; // Card is now discarded
+        game.players[dynamicKey].hand.splice(cardIndex, 1);
+      }
+
+      // cardIndex = game.players[dynamicKey].hand.findIndex(
+      //   (el) => el.name === card,
+      // );
+      // game.players[dynamicKey].hand[cardIndex].setStatus = true; // Card is now discarded
+      // game.players[dynamicKey].hand.splice(cardIndex, 1);
 
       // Send update object to nope victim
       gameRoom.setUpdateObjectPlayer(game.players[dynamicKey]);
