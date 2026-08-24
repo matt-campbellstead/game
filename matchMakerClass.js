@@ -3,6 +3,7 @@ const GameRoom = require('./orchestration/mainClass');
 const CardMessages = require('./utils/cardMessages');
 const { callToVote } = require('./utils/getInputWrappers');
 const { initFunction } = require('./orchestration/initialise');
+const { broadcastRoom, privateMessage } = require('./utils/messaging');
 
 class MatchMaker {
   clientCounter;
@@ -91,6 +92,7 @@ class MatchMaker {
     console.log('----- STARTING THE REMATCH - GameRoom: ', gameRoom.id);
     // player reset fields: alive, hand, extraTurns
     const playersObjects = gameRoom.game.players;
+
     Object.keys(playersObjects).forEach((key) => {
       playersObjects[key].alive = true;
       playersObjects[key].hand = [];
@@ -100,19 +102,196 @@ class MatchMaker {
     // delete state stored in memory that will no longer be needed
     delete gameRoom.game;
     delete gameRoom.cardMessages;
-    // what needs to be reset on the client side?
-    // i.e. what does the client side look like at the start of a new game?
+
     // reset game state back to the initialising stage
     gameRoom.state = 0;
     gameRoom.game = new GamePlay();
     gameRoom.cardMessages = new CardMessages();
     gameRoom.game.players = playersObjects;
+
     initFunction(gameRoom.game, gameRoom.players);
   }
-  //TODO: refactor into these methods
-  handleNewConnection() {}
-  handleGameWon() {}
-  handlePlayerOut() {}
+
+  handleNewConnection(ws) {
+    let currentGameRoom;
+    let clientId;
+
+    if (!this.backfill) {
+      this.clientCounter++;
+      clientId = `player${this.clientCounter}-${crypto.randomUUID()}`;
+      currentGameRoom = this.gameRooms.get(this.roomId);
+
+      if (this.clientCounter <= 5) {
+        currentGameRoom.setPlayer(clientId, ws);
+      }
+
+      if (this.clientCounter === 5)
+        [...this.gameRooms].forEach((map) => map[1].printToConsole());
+
+      if (this.clientCounter > 5) {
+        this.makeNewRoom();
+        currentGameRoom = this.gameRooms.get(this.roomId);
+        clientId = `player${this.clientCounter}-${crypto.randomUUID()}`;
+        currentGameRoom.setPlayer(clientId, ws);
+      }
+    }
+
+    if (this.backfill) {
+      currentGameRoom = this.gameRooms.get(this.backfillRooms[0]);
+      console.log(
+        'current game room on backfill mode is: ',
+        currentGameRoom.id,
+      );
+
+      this.backfillFunction(currentGameRoom, ws);
+
+      if (currentGameRoom.players.size === 5) this.backfillRooms.shift();
+
+      if (this.backfillRooms.length < 1) {
+        console.log('---- Backfill mode: OFF ----');
+        this.toggleBackfill();
+      }
+    }
+  }
+
+  handleNameInputAndInit(currentMessageRoom, message) {
+    let currentPlayer;
+
+    for (const [key, value] of [...currentMessageRoom.players.entries()]) {
+      if (value === ws) currentPlayer = key;
+    }
+
+    currentMessageRoom.registerPlayers(message, currentPlayer);
+
+    if (Object.keys(currentMessageRoom.game.players).length === 5) {
+      initFunction(currentMessageRoom.game, currentMessageRoom.players);
+
+      broadcastRoom(currentMessageRoom.players, {
+        type: 'announcement',
+        msg: '---- GAME STARTING! ----',
+      });
+
+      currentMessageRoom.status = 1;
+    }
+  }
+
+  async handleGameWon(currentMessageRoom) {
+    setTimeout(() => {
+      if (currentMessageRoom.players.size === 5) {
+        broadcastRoom(currentMessageRoom.players, {
+          type: 'announcement',
+          msg: 'Rematch voting begins now!',
+        });
+        broadcastRoom(currentMessageRoom.players, {
+          type: 'rematchVote',
+        });
+      } else {
+        // can't start a rematch with fewer than 5 players
+        currentMessageRoom.players.forEach((ws) =>
+          ws.close(1000, 'Game finished'),
+        );
+        currentMessageRoom.status = 2;
+      }
+    }, 2500);
+
+    const voteResult = await this.rematchVote(currentMessageRoom, msg);
+
+    if (voteResult && currentMessageRoom.players.size === 5) {
+      broadcastRoom(currentMessageRoom.players, {
+        type: 'announcement',
+        msg: '---- REMATCH STARTING! ----',
+      });
+      this.rematchInit(currentMessageRoom);
+    }
+
+    if (!voteResult) {
+      currentMessageRoom.players.forEach((ws) =>
+        ws.close(1000, 'Game finished'),
+      );
+      currentMessageRoom.status = 2;
+    }
+  }
+
+  handleRoomAfterPlayerExit(currentMessageRoom, playerOut) {
+    if (currentMessageRoom.status === 0) {
+      if (!this.backfill) {
+        this.toggleBackfill();
+        console.log('---- Backfill mode: ON ----');
+      }
+
+      if (!this.backfillRooms.some((el) => el === currentMessageRoom.id)) {
+        if (Number(currentMessageRoom.id.slice(-1)) === this.gameRooms.size) {
+          this.makeNewRoom();
+          this.clientCounter = 0;
+        }
+        this.backfillRooms.push(currentMessageRoom.id);
+      }
+    }
+
+    //if currentMessageRoom.status === 0 && currentMessageRoom.players.size < 1 ... no longer eligible for backfill
+    if (
+      currentMessageRoom.status === 0 &&
+      currentMessageRoom.players.size < 1
+    ) {
+      const roomIndex = this.backfillRooms.indexOf(currentMessageRoom.id);
+      this.backfillRooms.splice(roomIndex, 1);
+
+      if (this.backfillRooms.length < 1) {
+        console.log('---- Backfill mode: OFF ----');
+        this.toggleBackfill();
+      }
+    }
+
+    if (
+      currentMessageRoom.status === 1 &&
+      currentMessageRoom.players.size > 1
+    ) {
+      if (
+        currentMessageRoom.game.state ===
+        currentMessageRoom.game.players[playerOut[0].split('-')[0]].playerId
+      ) {
+        //TODO: other players could still be actioning some play on this quitting player
+        currentMessageRoom.game.turnPass();
+        let playerWs;
+        for (const [key, value] of [...currentMessageRoom.players.entries()]) {
+          if (key.includes(`player${currentMessageRoom.game.state}`))
+            playerWs = value;
+        }
+
+        privateMessage(playerWs, {
+          type: 'startTurn',
+        });
+
+        setTimeout(
+          () =>
+            broadcastRoom(currentMessageRoom.players, {
+              type: 'announcement',
+              msg: `${currentMessageRoom.game.players[playerOut[0].split('-')[0]].name} rage-quitted, but play continues!`,
+            }),
+          1000,
+        );
+      }
+    }
+
+    if (
+      currentMessageRoom.status === 1 &&
+      currentMessageRoom.players.size <= 1
+    ) {
+      currentMessageRoom.status = 2;
+      setTimeout(
+        () => {
+          broadcastRoom(currentMessageRoom.players, {
+            type: 'announcement',
+            msg: 'All other players have left! Game closing...',
+          });
+          const lastPlayerWs = [...currentMessageRoom.players.values()][0];
+          if (lastPlayerWs) lastPlayerWs.close(1000, 'The game is over');
+        },
+
+        5100,
+      );
+    }
+  }
 }
 
 module.exports = MatchMaker;
