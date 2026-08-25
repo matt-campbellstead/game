@@ -4,6 +4,7 @@ let nope = false;
 let audioBoolean = false;
 let vote = false;
 let isCurrentTurn = false;
+let yCoordCount = 500;
 
 const setPlayersData = (data) => (playersData = data);
 const getPlayersData = () => playersData;
@@ -15,8 +16,10 @@ const getAudioBoolean = () => audioBoolean;
 const toggleAudioBoolean = () => (audioBoolean = !audioBoolean ? true : false);
 const getVote = () => vote;
 const setVote = (bool) => (vote = bool);
-const toggleCurrentTurn = () => (isCurrentTurn = !isCurrentTurn ? true : false);
+const setCurrentTurn = (value) => (isCurrentTurn = value);
 const getIsCurrentTurn = () => isCurrentTurn;
+const getYCoordCount = () => yCoordCount;
+const incrementYCoord = () => (yCoordCount += 200);
 
 export {
   setPlayersData,
@@ -29,6 +32,8 @@ export {
   toggleAudioBoolean,
   getVote,
   setVote,
-  toggleCurrentTurn,
+  setCurrentTurn,
   getIsCurrentTurn,
+  getYCoordCount,
+  incrementYCoord,
 };

@@ -144,7 +144,9 @@ ws.onmessage = (event) => {
       UI.gameplay.gameplayBox.classList.add('hidden');
       // show game over UI
       UI.events.gameEndContainer.classList.remove('hidden');
+      UI.events.gameEndContainer.style.margin = '5rem';
       UI.events.gameEndTitle.textContent = text;
+      UI.events.gameEndTitle.classList.remove('hidden');
       //Store.title.insertAdjacentText('beforeend', text);
     }
   };
@@ -171,6 +173,8 @@ ws.onmessage = (event) => {
     UI.lobby.lobbyTitle.classList.add('hidden');
     UI.lobby.loadingText.classList.add('hidden');
     UI.lobby.loadingTextReady.style.opacity = 1;
+    UI.events.gameEndContainer.style.margin = '0rem';
+    document.querySelector('.countdown-box').style.width = '0px';
     applyColourStyle();
 
     setTimeout(() => {
@@ -226,7 +230,7 @@ ws.onmessage = (event) => {
       ...Object.values(message.data).map((player) => player.name.length),
     );
     maximumStringLength += 15;
-    console.log(maximumStringLength);
+
     // then insert HTML
     Object.values(message.data).forEach((player) => {
       const cardIconsString = Funcs.displayCardIcons(player.hand.length);
@@ -249,7 +253,7 @@ ws.onmessage = (event) => {
   }
 
   if (message.type === 'startTurn') {
-    Store.toggleCurrentTurn();
+    Store.setCurrentTurn(true);
     UI.audio.startTurnSound.play();
     setTimeout(() => Funcs.toggleButtons(false), 2500);
   }
@@ -291,9 +295,8 @@ ws.onmessage = (event) => {
       });
   }
 
-  if (message.type === 'endTurn' && message.mode === 'attack/skip') {
-    Funcs.toggleButtons();
-  }
+  if (message.type === 'endTurn' && message.mode === 'attack/skip')
+    setTimeout(() => Funcs.toggleButtons(), 500);
 
   if (message.type === 'playCard') {
     if (message.subtype === 'skip') UI.audio.skipSound.play();
@@ -319,6 +322,13 @@ ws.onmessage = (event) => {
       'beforeend',
       `<li class="moves-message">${date.split(', ')[1]} // ${message.msg} //</li>`,
     );
+
+    UI.gameplay.movesTracker.scroll({
+      top: Store.getYCoordCount(),
+      left: 0,
+      behavior: 'smooth',
+    });
+    Store.incrementYCoord();
   }
 
   if (message.type === 'gameviewUpdate') {
@@ -397,6 +407,7 @@ ws.onmessage = (event) => {
   if (message.type === 'nopeCountdown') {
     Funcs.toggleButtons();
     document.querySelector('.countdown-box').style.opacity = 1;
+    document.querySelector('.countdown-box').style.width = 'unset';
 
     Funcs.wait(1)
       .then(() => {
@@ -431,9 +442,11 @@ ws.onmessage = (event) => {
       .finally(() => {
         UI.audio.playCardSound.play();
         Funcs.toggleButtons(false);
+
         // Reset the element and hide it
         document.querySelector('.countdown-text.play').textContent = '6...';
         document.querySelector('.countdown-box').style.opacity = 0;
+        document.querySelector('.countdown-box').style.width = '0px';
       });
   }
 
@@ -530,7 +543,7 @@ ws.onmessage = (event) => {
   if (message.type === 'currentVoteCount')
     UI.events.voteCount.textContent = `${message.data}/5`;
 
-  if (message.type === 'endTurn') Store.toggleCurrentTurn();
+  if (message.type === 'endTurn') Store.setCurrentTurn(false);
 
   receiveMsg('endTurn');
   receiveMsg('turnPass');
@@ -647,6 +660,7 @@ document.getElementById('btn2').addEventListener('click', () => {
   if (document.getElementById('btn3').classList.value.includes('selected'))
     document.getElementById('btn3').classList.remove('selected');
   Funcs.toggleButtons();
+  Store.setCurrentTurn(false);
 });
 
 document.getElementById('btn3').addEventListener('click', () => {
