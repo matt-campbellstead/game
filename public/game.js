@@ -205,17 +205,9 @@ ws.onmessage = (event) => {
       return;
     }
     Store.setPlayersData(message.data);
-    // first clear it
-    document
-      .querySelectorAll('.player-list-name')
-      .forEach((el) => (el.textContent = ''));
-    //TODO:
-    let maximumStringLength = Math.max(
-      ...Object.values(message.data).map((player) => player.name.length),
-    );
-    maximumStringLength += 15;
-    console.log(maximumStringLength);
-    // then insert HTML
+
+    document.querySelectorAll('.players-list tr').forEach((el) => el.remove());
+
     Object.values(message.data).forEach((player) => {
       const cardIconsString = Funcs.displayCardIcons(player.hand.length);
       const playerInfoString = `player${player.playerId}: ${player.name}`;
