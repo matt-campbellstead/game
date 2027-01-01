@@ -154,7 +154,7 @@ class MatchMaker {
     }
   }
 
-  handleNameInputAndInit(currentMessageRoom, message) {
+  handleNameInputAndInit(currentMessageRoom, message, ws) {
     let currentPlayer;
 
     for (const [key, value] of [...currentMessageRoom.players.entries()]) {
@@ -175,7 +175,7 @@ class MatchMaker {
     }
   }
 
-  async handleGameWon(currentMessageRoom) {
+  async handleGameWon(currentMessageRoom, msg) {
     setTimeout(() => {
       if (currentMessageRoom.players.size === 5) {
         broadcastRoom(currentMessageRoom.players, {

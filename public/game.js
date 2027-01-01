@@ -107,22 +107,6 @@ ws.onmessage = (event) => {
             milliseconds,
           );
         });
-        /*
-        Object.values(message.data).forEach((player) => {
-          if (!player.alive)
-            UI.gameplay.playerList.insertAdjacentHTML(
-              'afterbegin',
-              `<li class="player-list-name">player${player.playerId}: ${player.name}☠️</li>`,
-            );
-          else if (player.alive)
-            UI.gameplay.playerList.insertAdjacentHTML(
-              'afterbegin',
-              `<li class="player-list-name">player${player.playerId}: ${player.name}🏆</li>`,
-            );
-
-          document.querySelector('.player-list-name').style.color =
-            UI.colourArr[player.playerId - 1];
-        }); */
       }
 
       if (msgType === 'playerOut') {
@@ -217,29 +201,22 @@ ws.onmessage = (event) => {
       return;
     }
     Store.setPlayersData(message.data);
-    // first clear it
-    document
-      .querySelectorAll('.player-list-name')
-      .forEach((el) => (el.textContent = ''));
-    //TODO:
-    let maximumStringLength = Math.max(
-      ...Object.values(message.data).map((player) => player.name.length),
-    );
-    maximumStringLength += 15;
-    console.log(maximumStringLength);
-    // then insert HTML
+
+    document.querySelectorAll('.players-list tr').forEach((el) => el.remove());
+
     Object.values(message.data).forEach((player) => {
       const cardIconsString = Funcs.displayCardIcons(player.hand.length);
+      const playerInfoString = `player${player.playerId}: ${player.name}`;
+
       if (!player.alive)
         UI.gameplay.playerList.insertAdjacentHTML(
           'afterbegin',
-          `<li class="player-list-name">player${player.playerId}: ${player.name}☠️</li>`,
+          `<tr><th class="player-list-name">${playerInfoString}☠️</th></tr>`,
         );
       else {
-        const playerInfoString = `player${player.playerId}: ${player.name}`;
         UI.gameplay.playerList.insertAdjacentHTML(
           'afterbegin',
-          `<li class="player-list-name">${playerInfoString.padEnd(maximumStringLength, '_')}|${cardIconsString.padStart(20, '_')}(x${player.hand.length})</li>`,
+          `<tr><th class="player-list-name">${playerInfoString}</th><td>${cardIconsString}(x${player.hand.length})</td></tr>`,
         );
       }
 

@@ -262,7 +262,7 @@ body {
 }
 
 .players-list {
-  list-style: none;
+  text-align: left;
   padding: 0px;
 }
 

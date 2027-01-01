@@ -76,7 +76,7 @@ wss.on('connection', (ws, req) => {
     let currentMessageRoom = matchMaker.gameRooms.get(currentMessageOrigin);
 
     if (message.type === 'gameWon')
-      matchMaker.handleGameWon(currentMessageRoom);
+      matchMaker.handleGameWon(currentMessageRoom, msg);
 
     if (message.type === 'voteCount') {
       currentMessageRoom.voteCount++;
@@ -87,7 +87,7 @@ wss.on('connection', (ws, req) => {
     }
 
     if (message.type === 'name')
-      matchMaker.handleNameInputAndInit(currentMessageRoom, message);
+      matchMaker.handleNameInputAndInit(currentMessageRoom, message, ws);
 
     if (message.type === 'error')
       console.error(`${message.string} ${message.err}`);
